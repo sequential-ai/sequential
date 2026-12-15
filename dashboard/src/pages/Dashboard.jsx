@@ -101,7 +101,7 @@ export default function Dashboard() {
               const org = membership.organization;
               const sub = org.subscription;
               const apiKeys = org.apiKeys || [];
-              const credits = org.creditLedger?.reduce((acc, curr) => acc + curr.amount, 0) || 0;
+              const credits = org.creditLedger?.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0) || 0;
 
               return (
                 <div key={org.id} className="bg-white shadow rounded-lg p-6 md:col-span-2 border-t-4 border-emerald-500">
@@ -131,7 +131,7 @@ export default function Dashboard() {
                         </div>
                         <div className="flex justify-between mt-2 pt-2 border-t">
                           <span className="text-gray-500">Available Credits:</span>
-                          <span className="font-bold text-green-600">{credits}</span>
+                          <span className="font-bold text-green-600">${credits.toFixed(2)}</span>
                         </div>
                       </div>
                     </div>

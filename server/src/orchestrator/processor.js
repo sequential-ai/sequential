@@ -147,6 +147,7 @@ const worker = new Worker(
           await enqueueSearchJob(taskId, organizationId, mainQuery, sqText, sqPurpose, mode, taskSpec);
         }
       } catch (err) {
+        console.error(`[Task ${taskId}] ${job.name} failed:`, err.message);
         await failWorkerRun(run.id, err);
         EventMapper.mapWorkerFailed(taskId, 'planner', { error: err.message });
         throw err;
@@ -211,6 +212,7 @@ const worker = new Worker(
           }
         }
       } catch (err) {
+        console.error(`[Task ${taskId}] ${job.name} failed:`, err.message);
         await failWorkerRun(run.id, err);
         EventMapper.mapWorkerFailed(taskId, 'search', { error: err.message });
         throw err;
@@ -382,6 +384,7 @@ const worker = new Worker(
         EventMapper.mapWorkerCompleted(taskId, 'extract', { status: 'success' });
 
       } catch (err) {
+        console.error(`[Task ${taskId}] ${job.name} failed:`, err.message);
         await failWorkerRun(run.id, err);
         EventMapper.mapWorkerFailed(taskId, 'extract', { error: err.message });
         throw err;
@@ -443,6 +446,7 @@ const worker = new Worker(
           }
         }
       } catch (err) {
+        console.error(`[Task ${taskId}] ${job.name} failed:`, err.message);
         await failWorkerRun(run.id, err);
         throw err;
       }
@@ -477,6 +481,7 @@ const worker = new Worker(
         // Proceed to synthesis with verified claims
         await enqueueSynthesizeJob(taskId, organizationId, mainQuery, taskSpec, responseFormat);
       } catch (err) {
+        console.error(`[Task ${taskId}] ${job.name} failed:`, err.message);
         await failWorkerRun(run.id, err);
         throw err;
       }
@@ -641,30 +646,38 @@ const worker = new Worker(
         console.log(`[Task ${taskId}] SYNTHESIZE complete! Task finished successfully.`);
 
       } catch (err) {
+        console.error(`[Task ${taskId}] ${job.name} failed:`, err.message);
         await failWorkerRun(run.id, err);
         await prisma.task.update({ where: { id: taskId }, data: { status: "FAILED" } });
         
         // Try to deduct partial cost for failed tasks
         try {
-          const partialCost = aggregatedMetrics.billableCost * 0.5; // Charge 50% for failed tasks
-          const deductionResult = await billingService.deductFunds(
-            organizationId,
-            partialCost,
-            taskId,
-            'Task execution failed - partial charge',
-            {
-              mode: taskRecord?.mode,
-              tokensUsed: aggregatedMetrics.tokens.total,
-              actualCost: aggregatedMetrics.actualCost,
-              failed: true,
-              partialCharge: true
-            }
-          );
+          const allRuns = await prisma.workerRun.findMany({ where: { taskId } });
+          const MetricsAggregator = require("../modules/tasks/metricsAggregator");
+          const failedMetrics = MetricsAggregator.aggregate(allRuns);
+          const failedTaskRecord = await prisma.task.findUnique({ where: { id: taskId }, select: { mode: true } });
 
-          if (!deductionResult.success) {
-            console.error(`[Task ${taskId}] Failed to deduct partial funds:`, deductionResult.error);
-          } else {
-            console.log(`[Task ${taskId}] Deducted partial cost $${deductionResult.amountDeducted} for failed task. New balance: $${deductionResult.newBalance}`);
+          const partialCost = (failedMetrics.billableCost || 0) * 0.5; // Charge 50% for failed tasks
+          if (partialCost > 0) {
+            const deductionResult = await billingService.deductFunds(
+              organizationId,
+              partialCost,
+              taskId,
+              'Task execution failed - partial charge',
+              {
+                mode: failedTaskRecord?.mode,
+                tokensUsed: failedMetrics.tokens?.total || 0,
+                actualCost: failedMetrics.actualCost || 0,
+                failed: true,
+                partialCharge: true
+              }
+            );
+
+            if (!deductionResult.success) {
+              console.error(`[Task ${taskId}] Failed to deduct partial funds:`, deductionResult.error);
+            } else {
+              console.log(`[Task ${taskId}] Deducted partial cost $${deductionResult.amountDeducted} for failed task. New balance: $${deductionResult.newBalance}`);
+            }
           }
         } catch (billingError) {
           console.error(`[Task ${taskId}] Partial billing deduction error:`, billingError);

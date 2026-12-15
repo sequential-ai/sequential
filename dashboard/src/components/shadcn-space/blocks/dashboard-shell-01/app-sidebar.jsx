@@ -151,8 +151,9 @@ const SequentialAppSidebar = ({ children }) => {
   // Invite action loading states
   const [actioningInviteId, setActioningInviteId] = useState(null);
 
-  // Balance display
-  const balanceDisplay = credits ? `$${(credits / 160).toFixed(2)}` : "$0.00";
+  // Balance display (credits in AuthContext is stored in USD)
+  const numericBalance = Number(credits) || 0;
+  const balanceDisplay = `$${numericBalance.toFixed(2)}`;
 
   // User details
   const userName = user?.fullName || (dbUser?.firstName ? `${dbUser?.firstName} ${dbUser?.lastName || ''}`.trim() : "User");
@@ -540,7 +541,7 @@ const SequentialAppSidebar = ({ children }) => {
                   {balanceDisplay}
                 </span>
                 <span className="text-[10px] font-mono text-muted-foreground font-medium px-1.5 py-0.5 rounded bg-muted/60">
-                  {Math.round((credits || 3188)).toLocaleString()} cr
+                  {Math.round(numericBalance * 160).toLocaleString()} cr
                 </span>
               </div>
             </Link>

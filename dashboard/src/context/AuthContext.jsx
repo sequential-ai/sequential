@@ -252,7 +252,9 @@ export function AuthProvider({ children }) {
   const userRole = activeMembership?.role || 'MEMBER'
   const isAdmin = userRole === 'ADMIN'
   const sub = org?.subscription || null
-  const credits = org?.creditLedger?.reduce((acc, curr) => acc + (curr.amount || 0), 0) ?? 0
+  const credits = Number(
+    (org?.creditLedger?.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0) ?? 0).toFixed(4)
+  )
 
   // Auto-repair activeOrgId or clear if user has no organizations left
   useEffect(() => {

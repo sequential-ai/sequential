@@ -5,6 +5,7 @@ const {
   verifyPayment,
   getPaymentHistory,
   getBalance,
+  addCredits,
   handleWebhook,
   processRefund
 } = require('../../controllers/payment.controller');
@@ -41,6 +42,9 @@ router.get('/history', getPaymentHistory);
 
 // GET /api/v1/payments/balance
 router.get('/balance', getBalance);
+
+// POST /api/v1/payments/add-credits
+router.post('/add-credits', addCredits);
 
 // POST /api/v1/payments/refund (admin only)
 router.post('/refund', validateTransactionId, processRefund);

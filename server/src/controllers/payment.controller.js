@@ -36,7 +36,7 @@ const getPaymentPackages = async (req, res) => {
 const createPayment = async (req, res) => {
   try {
     const clerkUserId = req.user.id;
-    const { orgId } = req.params;
+    const orgId = req.params.orgId || req.headers['x-organization-id'] || req.query.orgId;
     const { amount, packageId, description, returnUrl, cancelUrl } = req.body;
 
     // Validate PayU configuration
@@ -295,7 +295,7 @@ const verifyPayment = async (req, res) => {
 const getPaymentHistory = async (req, res) => {
   try {
     const clerkUserId = req.user.id;
-    const { orgId } = req.params;
+    const orgId = req.params.orgId || req.headers['x-organization-id'] || req.query.orgId;
     const { limit = 20, offset = 0, status } = req.query;
 
     // Get organization
@@ -366,7 +366,7 @@ const getPaymentHistory = async (req, res) => {
 const getBalance = async (req, res) => {
   try {
     const clerkUserId = req.user.id;
-    const { orgId } = req.params;
+    const orgId = req.params.orgId || req.headers['x-organization-id'] || req.query.orgId;
 
     // Get organization
     const authCheck = await prisma.user.findUnique({
@@ -599,12 +599,80 @@ const processRefund = async (req, res) => {
   }
 };
 
+/**
+ * @desc    Add credits directly to organization balance (Billing top-up)
+ * @route   POST /api/v1/payments/add-credits
+ */
+const addCredits = async (req, res) => {
+  try {
+    const clerkUserId = req.user.id;
+    const orgId = req.body?.orgId || req.headers['x-organization-id'] || req.params.orgId;
+    const amount = Number(req.body?.amount);
+
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 10000) {
+      return res.status(400).json({
+        success: false,
+        message: 'Amount must be a valid number between $0.01 and $10,000',
+      });
+    }
+
+    const authCheck = await prisma.user.findUnique({
+      where: { clerkUserId },
+      include: {
+        memberships: {
+          where: { organization: { deletedAt: null } },
+          include: { organization: true },
+        },
+      },
+    });
+
+    if (!authCheck || !authCheck.memberships || authCheck.memberships.length === 0) {
+      return res.status(404).json({ success: false, message: 'Organization not found' });
+    }
+
+    const membership = orgId
+      ? authCheck.memberships.find((m) => m.organizationId === orgId || m.organization.slug === orgId)
+      : authCheck.memberships[0];
+
+    if (!membership) {
+      return res.status(403).json({ success: false, message: 'You do not have access to this organization' });
+    }
+
+    const result = await billingService.addFunds(
+      membership.organization.id,
+      amount,
+      'PURCHASE',
+      `Manual credit top-up ($${amount.toFixed(2)})`,
+      { clerkUserId, source: 'billing_page' }
+    );
+
+    res.status(200).json({
+      success: true,
+      message: `Added $${amount.toFixed(2)} to balance`,
+      data: {
+        organizationId: membership.organization.id,
+        balance: result.newBalance,
+        amountAdded: result.amountAdded,
+        entry: result.entry,
+      },
+    });
+  } catch (error) {
+    console.error('Add credits error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to add credits',
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
   getPaymentPackages,
   createPayment,
   verifyPayment,
   getPaymentHistory,
   getBalance,
+  addCredits,
   handleWebhook,
   processRefund
 };

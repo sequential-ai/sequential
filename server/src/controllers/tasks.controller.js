@@ -45,16 +45,20 @@ const createTask = async (req, res) => {
         .json({ error: "Invalid responseFormat. Must be 'markdown' or 'json'" });
     }
 
-    // Check balance before creating task
-    const balanceCheck = await billingService.checkBalance(organizationId, 0.01); // Minimum task cost check
-    
-    if (!balanceCheck.hasSufficientBalance) {
+    // Check balance before creating task (mode-aware minimum required balance)
+    const normalizedMode = mode.toUpperCase();
+    const minRequiredByMode = { FAST: 0.01, STANDARD: 0.05, DEEP: 0.10 };
+    const minRequiredBalance = minRequiredByMode[normalizedMode] || 0.01;
+    const balanceCheck = await billingService.checkBalance(organizationId, minRequiredBalance);
+
+    if (balanceCheck.currentBalance <= 0 || !balanceCheck.hasSufficientBalance) {
       return res.status(402).json({
-        error: "Insufficient balance",
-        message: "Your account balance is too low to create a task. Please add funds to continue.",
+        error: "Insufficient credits",
+        message: `Insufficient credits ($${balanceCheck.currentBalance.toFixed(2)} available, $${minRequiredBalance.toFixed(2)} minimum required for ${normalizedMode} mode). Please add credits on the Billing page to continue.`,
         currentBalance: balanceCheck.currentBalance,
+        requiredAmount: minRequiredBalance,
         balanceStatus: balanceCheck.balanceStatus,
-        suggestedAmount: Math.max(5.00, balanceCheck.deficit + 5.00) // Suggest minimum $5 purchase
+        suggestedAmount: Math.max(5.00, balanceCheck.deficit + 5.00)
       });
     }
 
