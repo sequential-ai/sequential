@@ -1,5 +1,6 @@
 const prisma = require("../db/db-connection");
 const { enqueuePlanJob } = require("../orchestrator/queue");
+const billingService = require("../services/billing.service");
 
 // ─────────────────────────────────────────────────────────────
 // POST /v1/tasks
@@ -42,6 +43,19 @@ const createTask = async (req, res) => {
       return res
         .status(400)
         .json({ error: "Invalid responseFormat. Must be 'markdown' or 'json'" });
+    }
+
+    // Check balance before creating task
+    const balanceCheck = await billingService.checkBalance(organizationId, 0.01); // Minimum task cost check
+    
+    if (!balanceCheck.hasSufficientBalance) {
+      return res.status(402).json({
+        error: "Insufficient balance",
+        message: "Your account balance is too low to create a task. Please add funds to continue.",
+        currentBalance: balanceCheck.currentBalance,
+        balanceStatus: balanceCheck.balanceStatus,
+        suggestedAmount: Math.max(5.00, balanceCheck.deficit + 5.00) // Suggest minimum $5 purchase
+      });
     }
 
     const task = await prisma.task.create({

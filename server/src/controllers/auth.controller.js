@@ -1,6 +1,7 @@
 const prisma = require('../db/db-connection');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
+const billingService = require('../services/billing.service');
 
 // Helper function to generate JWT
 const generateToken = (id) => {
@@ -324,9 +325,10 @@ const createOrganization = async (req, res) => {
                     maxApiKeys: 2,
                     maxProjects: 3,
                     storageLimitGb: 2,
-                    monthlyCredits: 100,
+                    monthlyCredits: 5.00, // Changed to USD amount
                     monthlyRequestLimit: 1000,
                     rateLimitPerMinute: 60,
+                    initialCreditGrant: 5.00 // $5 initial grant
                 }
             });
 
@@ -334,7 +336,7 @@ const createOrganization = async (req, res) => {
                 data: {
                     organizationId: org.id,
                     planId: freePlan.id,
-                    provider: 'Razorpay',
+                    provider: 'PayU',
                     status: 'ACTIVE'
                 }
             });
@@ -357,8 +359,8 @@ const createOrganization = async (req, res) => {
                 await tx.creditLedgerEntry.create({
                     data: {
                         organizationId: org.id,
-                        amount: 100,
-                        balanceAfter: 100,
+                        amount: 5.00, // Changed to USD amount
+                        balanceAfter: 5.00,
                         type: 'GRANT',
                         reason: 'Organization Creation Welcome Grant'
                     }

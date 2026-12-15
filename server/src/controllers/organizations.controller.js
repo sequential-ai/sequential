@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const prisma = require('../db/db-connection');
+const billingService = require('../services/billing.service');
 
 const VALID_ROLES = ['ADMIN', 'MEMBER'];
 
@@ -510,6 +511,10 @@ const getOrganizationSettings = async (req, res) => {
       });
     }
 
+    // Get billing information
+    const balanceInfo = await billingService.checkBalance(org.id);
+    const balanceStats = await billingService.getBalanceStatistics(org.id);
+
     res.status(200).json({
       success: true,
       data: {
@@ -521,6 +526,14 @@ const getOrganizationSettings = async (req, res) => {
         settings,
         userRole,
         isAdmin: userRole === 'ADMIN',
+        billing: {
+          balance: balanceInfo.currentBalance,
+          balanceStatus: balanceInfo.balanceStatus,
+          hasSufficientBalance: balanceInfo.hasSufficientBalance,
+          totalAdded: balanceStats.totalAdded,
+          totalSpent: balanceStats.totalSpent,
+          transactionCount: balanceStats.transactionCount
+        }
       }
     });
   } catch (error) {

@@ -8,6 +8,7 @@ const { SubQueryWorker, SearchWorker, ScraperWorker, FactExtractorWorker, Evalua
 const embeddingService = require("../services/embedding.service");
 const semanticSearchService = require("../services/semantic-search.service");
 const chunkingService = require("../services/chunking.service");
+const billingService = require("../services/billing.service");
 const contextManagementService = require("../services/context-management.service");
 const sourceQualityService = require("../services/source-quality.service");
 const qualityMetricsService = require("../services/quality-metrics.service");
@@ -599,6 +600,42 @@ const worker = new Worker(
             usage: aggregatedMetrics
           }
         });
+
+        // Deduct cost from organization balance
+        try {
+          const deductionResult = await billingService.deductFunds(
+            organizationId,
+            aggregatedMetrics.billableCost,
+            taskId,
+            'Task execution completed',
+            {
+              mode: taskRecord?.mode,
+              tokensUsed: aggregatedMetrics.tokens.total,
+              actualCost: aggregatedMetrics.actualCost
+            }
+          );
+
+          if (!deductionResult.success) {
+            console.error(`[Task ${taskId}] Failed to deduct funds:`, deductionResult.error);
+            // Mark task as billing failed but keep it completed
+            await prisma.task.update({
+              where: { id: taskId },
+              data: {
+                metadata: {
+                  ...(taskRecord?.metadata || {}),
+                  billingError: deductionResult.error,
+                  billingFailed: true
+                }
+              }
+            });
+          } else {
+            console.log(`[Task ${taskId}] Successfully deducted $${deductionResult.amountDeducted} from balance. New balance: $${deductionResult.newBalance}`);
+          }
+        } catch (billingError) {
+          console.error(`[Task ${taskId}] Billing deduction error:`, billingError);
+          // Don't fail the task if billing fails, just log it
+        }
+
         EventMapper.mapTaskCompleted(taskId, 'success', executionTimeMs || 0);
         destroyContext(taskId);
         console.log(`[Task ${taskId}] SYNTHESIZE complete! Task finished successfully.`);
@@ -606,6 +643,33 @@ const worker = new Worker(
       } catch (err) {
         await failWorkerRun(run.id, err);
         await prisma.task.update({ where: { id: taskId }, data: { status: "FAILED" } });
+        
+        // Try to deduct partial cost for failed tasks
+        try {
+          const partialCost = aggregatedMetrics.billableCost * 0.5; // Charge 50% for failed tasks
+          const deductionResult = await billingService.deductFunds(
+            organizationId,
+            partialCost,
+            taskId,
+            'Task execution failed - partial charge',
+            {
+              mode: taskRecord?.mode,
+              tokensUsed: aggregatedMetrics.tokens.total,
+              actualCost: aggregatedMetrics.actualCost,
+              failed: true,
+              partialCharge: true
+            }
+          );
+
+          if (!deductionResult.success) {
+            console.error(`[Task ${taskId}] Failed to deduct partial funds:`, deductionResult.error);
+          } else {
+            console.log(`[Task ${taskId}] Deducted partial cost $${deductionResult.amountDeducted} for failed task. New balance: $${deductionResult.newBalance}`);
+          }
+        } catch (billingError) {
+          console.error(`[Task ${taskId}] Partial billing deduction error:`, billingError);
+        }
+
         EventMapper.mapWorkerFailed(taskId, 'synthesis', { error: err.message });
         // Emit failed event via mapping or pipeline directly if needed. We don't have mapTaskFailed, so we'll just log.
         destroyContext(taskId);
