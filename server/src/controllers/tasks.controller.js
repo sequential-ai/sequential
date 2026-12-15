@@ -1,5 +1,6 @@
 const prisma = require("../db/db-connection");
 const { enqueuePlanJob } = require("../orchestrator/queue");
+const billingService = require("../services/billing.service");
 
 // ─────────────────────────────────────────────────────────────
 // POST /v1/tasks
@@ -42,6 +43,23 @@ const createTask = async (req, res) => {
       return res
         .status(400)
         .json({ error: "Invalid responseFormat. Must be 'markdown' or 'json'" });
+    }
+
+    // Check balance before creating task (mode-aware minimum required balance)
+    const normalizedMode = mode.toUpperCase();
+    const minRequiredByMode = { FAST: 0.01, STANDARD: 0.05, DEEP: 0.10 };
+    const minRequiredBalance = minRequiredByMode[normalizedMode] || 0.01;
+    const balanceCheck = await billingService.checkBalance(organizationId, minRequiredBalance);
+
+    if (balanceCheck.currentBalance <= 0 || !balanceCheck.hasSufficientBalance) {
+      return res.status(402).json({
+        error: "Insufficient credits",
+        message: `Insufficient credits ($${balanceCheck.currentBalance.toFixed(2)} available, $${minRequiredBalance.toFixed(2)} minimum required for ${normalizedMode} mode). Please add credits on the Billing page to continue.`,
+        currentBalance: balanceCheck.currentBalance,
+        requiredAmount: minRequiredBalance,
+        balanceStatus: balanceCheck.balanceStatus,
+        suggestedAmount: Math.max(5.00, balanceCheck.deficit + 5.00)
+      });
     }
 
     const task = await prisma.task.create({

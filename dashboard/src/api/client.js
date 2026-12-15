@@ -47,6 +47,11 @@ export const api = {
     headers: apiKey ? { 'x-api-key': apiKey } : {}
   }),
 
+  // Billing & Credits
+  getBalance: () => client.get('/payments/balance'),
+  addCredits: (amount, orgId) => client.post('/payments/add-credits', { amount, orgId }),
+  getPaymentHistory: () => client.get('/payments/history'),
+
   // Organization & Settings
   getMembers: (orgId = 'active') => client.get(`/organizations/${orgId}/members`),
   addMember: (orgId = 'active', payload) => client.post(`/organizations/${orgId}/members`, payload),

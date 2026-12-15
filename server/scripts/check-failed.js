@@ -1,7 +1,8 @@
+require('dotenv/config');
 const { Queue } = require('bullmq');
-const Redis = require('ioredis');
+const { createRedisConnection } = require('../src/db/redis-connection');
 
-const connection = new Redis('redis://localhost:6379');
+const connection = createRedisConnection();
 const researchQueue = new Queue('researchQueue', { connection });
 
 async function checkFailed() {
@@ -16,6 +17,8 @@ async function checkFailed() {
     }
   }
   
+  await researchQueue.close();
+  await connection.quit();
   process.exit(0);
 }
 

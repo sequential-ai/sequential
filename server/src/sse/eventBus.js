@@ -1,8 +1,7 @@
-const IORedis = require("ioredis");
+const { createRedisConnection } = require("../db/redis-connection");
 
-
-const publisher = new IORedis(process.env.REDIS_URL || "redis://localhost:6379");
-const subscriber = new IORedis(process.env.REDIS_URL || "redis://localhost:6379");
+const publisher = createRedisConnection();
+const subscriber = createRedisConnection();
 
 class EventBus {
   constructor() {

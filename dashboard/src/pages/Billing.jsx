@@ -1,4 +1,5 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
+import { api } from '@/api/client'
 import { Skeleton } from 'boneyard-js/react'
 import { Skeleton as UiSkeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/context/AuthContext'
@@ -190,7 +191,7 @@ function BillingFallback() {
 }
 
 export default function Billing() {
-  const { org, isSyncing } = useAuth()
+  const { org, credits, isSyncing, refreshProfile } = useAuth()
   const orgName = org?.name || 'Workspace'
 
   // Tab State: 'overview' | 'payment_methods' | 'billing_history'
@@ -199,8 +200,26 @@ export default function Billing() {
   // Show balance details toggle
   const [showBalanceDetails, setShowBalanceDetails] = useState(false)
 
-  // Current balance dollars calculation
-  const [balanceAmount, setBalanceAmount] = useState(19.93)
+  // Current balance dollars calculation (synced from backend)
+  const [balanceAmount, setBalanceAmount] = useState(Number(credits) || 0)
+  const [isAddingCredits, setIsAddingCredits] = useState(false)
+  const [addCreditsError, setAddCreditsError] = useState('')
+
+  useEffect(() => {
+    setBalanceAmount(Number(credits) || 0)
+  }, [credits])
+
+  useEffect(() => {
+    if (!org?.id) return
+    api.getBalance()
+      .then((res) => {
+        const serverBalance = res.data?.data?.balance
+        if (serverBalance !== undefined && !isNaN(Number(serverBalance))) {
+          setBalanceAmount(Number(serverBalance))
+        }
+      })
+      .catch(() => {})
+  }, [org?.id])
 
   // Auto-reload state
   const [autoReloadEnabled, setAutoReloadEnabled] = useState(false)
@@ -235,14 +254,32 @@ export default function Billing() {
   const [cardZip, setCardZip] = useState('')
 
   // Handle Add Balance
-  const handleAddBalanceSubmit = (e) => {
+  const handleAddBalanceSubmit = async (e) => {
     e.preventDefault()
+    setAddCreditsError('')
     const amountToAdd = customTopUpAmount ? parseFloat(customTopUpAmount) : selectedTopUpAmount
-    if (isNaN(amountToAdd) || amountToAdd <= 0) return
+    if (isNaN(amountToAdd) || amountToAdd <= 0) {
+      setAddCreditsError('Please enter a valid positive amount.')
+      return
+    }
 
-    setBalanceAmount((prev) => parseFloat((prev + amountToAdd).toFixed(2)))
-    setIsAddBalanceOpen(false)
-    setCustomTopUpAmount('')
+    try {
+      setIsAddingCredits(true)
+      const res = await api.addCredits(amountToAdd, org?.id)
+      const newBalance = res.data?.data?.balance
+      if (newBalance !== undefined && !isNaN(Number(newBalance))) {
+        setBalanceAmount(Number(newBalance))
+      } else {
+        setBalanceAmount((prev) => parseFloat((prev + amountToAdd).toFixed(2)))
+      }
+      if (refreshProfile) await refreshProfile()
+      setIsAddBalanceOpen(false)
+      setCustomTopUpAmount('')
+    } catch (err) {
+      setAddCreditsError(err.response?.data?.message || 'Failed to add credits. Please try again.')
+    } finally {
+      setIsAddingCredits(false)
+    }
   }
 
   // Handle Add Payment Method
@@ -673,7 +710,8 @@ export default function Billing() {
               <Input
                 id="custom-amt"
                 type="number"
-                min="5"
+                min="1"
+                step="0.01"
                 placeholder="Enter custom dollar amount"
                 value={customTopUpAmount}
                 onChange={(e) => setCustomTopUpAmount(e.target.value)}
@@ -681,12 +719,17 @@ export default function Billing() {
               />
             </div>
 
+            {addCreditsError && (
+              <p className="text-xs text-destructive font-medium">{addCreditsError}</p>
+            )}
+
             <DialogFooter className="mt-4">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => setIsAddBalanceOpen(false)}
+                disabled={isAddingCredits}
                 className="rounded text-xs"
               >
                 Cancel
@@ -694,10 +737,11 @@ export default function Billing() {
               <Button
                 type="submit"
                 size="sm"
+                disabled={isAddingCredits}
                 className="rounded text-xs text-white font-semibold shadow-xs"
                 style={{ background: 'var(--primary)' }}
               >
-                Confirm Payment
+                {isAddingCredits ? 'Adding...' : 'Add Credits'}
               </Button>
             </DialogFooter>
           </form>

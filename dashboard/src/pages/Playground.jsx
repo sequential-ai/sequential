@@ -390,8 +390,18 @@ export default function Playground() {
 
             } catch (err) {
                 console.error("Error creating task:", err)
+                const apiMessage = err.response?.data?.message || err.response?.data?.error || 'Error starting task'
                 setIsRunning(false)
-                setExecutionStep('Error starting task')
+                setExecutionStep(apiMessage)
+                if (err.response?.status === 402) {
+                    setCurrentResult({
+                        id: null,
+                        category: 'task',
+                        query: prompt,
+                        run: { status: 'failed', error: apiMessage },
+                        output: { content: `### Insufficient Credits\n\n${apiMessage}\n\nGo to **Billing** in the sidebar to add credits.` },
+                    })
+                }
             }
         } else if (normalizedCategory === 'monitor') {
             setExecutionStep('Initiating telemetry stream listener...')

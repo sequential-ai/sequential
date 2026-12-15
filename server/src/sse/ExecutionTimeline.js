@@ -1,8 +1,7 @@
 const prisma = require("../db/db-connection");
 const eventBus = require("./eventBus");
-const IORedis = require("ioredis");
 
-const redis = new IORedis(process.env.REDIS_URL || "redis://localhost:6379");
+const redis = eventBus.publisher;
 
 class ExecutionTimeline {
   constructor() {

@@ -10,6 +10,8 @@ const authRoutes = require("./src/routes/v1/auth.routes");
 const tasksRoutes = require("./src/routes/v1/tasks.routes");
 const apikeysRoutes = require("./src/routes/v1/apikeys.routes");
 const organizationsRoutes = require("./src/routes/v1/organizations.routes");
+const paymentRoutes = require("./src/routes/v1/payment.routes");
+const adminRoutes = require("./src/routes/v1/admin.routes");
 app.use(express.json());
 app.use(cors());
 
@@ -18,6 +20,8 @@ app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/tasks", tasksRoutes);
 app.use("/api/v1/apikeys", apikeysRoutes);
 app.use("/api/v1/organizations", organizationsRoutes);
+app.use("/api/v1/payments", paymentRoutes);
+app.use("/api/v1/admin", adminRoutes);
 app.get("/", (req, res) => {
     res.json({
         message: "success",
