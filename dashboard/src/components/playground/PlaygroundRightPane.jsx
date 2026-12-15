@@ -1,8 +1,9 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Check, Copy, Radio, Network, FileText, Code2, Layers, RotateCw, Search, CheckCircle2, ExternalLink, Brain, ChevronDown, ChevronRight } from 'lucide-react'
+import { Check, Copy, Code2, RotateCw, Search, CheckCircle2, ExternalLink, Brain, ChevronDown, ChevronRight, Globe, XCircle, RotateCcw } from 'lucide-react'
 import CodeDialog from '@/components/CodeDialog'
+import TaskExecutionProgress from '@/components/tasks/TaskExecutionProgress'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import ReactJsonModule from 'react-json-view'
@@ -107,6 +108,7 @@ export default function PlaygroundRightPane({
         normalizedCategory,
         isRunning,
         executionStep,
+        streamState,
         activeCategoryMeta,
         isCodeModalOpen,
         prompt,
@@ -127,6 +129,7 @@ export default function PlaygroundRightPane({
     } = state
 
     const { theme } = useTheme()
+    const [showInlinePipeline, setShowInlinePipeline] = useState(false)
 
     const {
         setOutputFormat,
@@ -135,6 +138,7 @@ export default function PlaygroundRightPane({
 
     const {
         handleCopyCurrentOutput,
+        handleRunTask,
     } = handlers
 
     // ── Derived helpers pulling from the new { run, output } envelope ──
@@ -145,6 +149,9 @@ export default function PlaygroundRightPane({
     const durationLabel = durationMs != null ? `${(durationMs / 1000).toFixed(2)}s` : null
     const tokensLabel = usage?.tokens?.total
     const costLabel = usage?.cost
+    const taskStatus = (currentResult?.status || run?.status || '').toUpperCase()
+    const isTaskFailed = taskStatus === 'FAILED' || taskStatus === 'CANCELED' || streamState?.status === 'failed'
+    const failedErrorMessage = currentResult?.error || run?.error || streamState?.error || 'An unexpected error occurred while executing this task.'
 
     return (
         <div
@@ -189,11 +196,10 @@ export default function PlaygroundRightPane({
                 {/* Format Option Toggle: Markdown | JSON | Trace */}
                 <div className="flex items-center gap-1 p-0.5 rounded bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
                     {[
-                        { id: 'markdown', label: normalizedCategory === 'monitor' ? 'Stream' : normalizedCategory === 'memory' ? 'Entities' : 'Markdown', icon: normalizedCategory === 'monitor' ? Radio : normalizedCategory === 'memory' ? Network : FileText },
-                        { id: 'json', label: 'JSON', icon: Code2 },
-                        { id: 'trace', label: 'Trace', icon: Layers },
+                        { id: 'markdown', label: normalizedCategory === 'monitor' ? 'Stream' : normalizedCategory === 'memory' ? 'Entities' : 'Markdown' },
+                        { id: 'json', label: 'JSON' },
+                        { id: 'trace', label: 'Trace' },
                     ].map((fmt) => {
-                        const Icon = fmt.icon
                         const isSelected = outputFormat === fmt.id
                         return (
                             <button
@@ -205,7 +211,6 @@ export default function PlaygroundRightPane({
                                     : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
                                     }`}
                             >
-                                <Icon className={`h-3 w-3 ${isSelected ? 'text-primary' : 'text-zinc-400 dark:text-zinc-500'}`} />
                                 <span>{fmt.label}</span>
                             </button>
                         )
@@ -217,26 +222,121 @@ export default function PlaygroundRightPane({
             <div className="flex-1 overflow-y-auto py-4 min-h-0">
                 {isRunning ? (
                     /* Running / Pipeline Progress */
-                    <div className="h-full flex flex-col items-center justify-center text-center space-y-4 py-16">
-                        <div className="relative mx-auto w-12 h-12 flex items-center justify-center">
-                            <div className="absolute inset-0 rounded-full border-2 border-primary/20 animate-ping" />
-                            <RotateCw className="h-7 w-7 text-primary animate-spin" />
+                    normalizedCategory === 'task' ? (
+                        <div className="pb-16 px-1">
+                            <TaskExecutionProgress
+                                streamState={streamState}
+                                isRunning={true}
+                                fallbackQuery={prompt}
+                            />
                         </div>
-                        <div className="space-y-1">
-                            <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
-                                Executing {activeCategoryMeta.label}
-                            </h3>
-                            <p className="text-xs text-zinc-500 dark:text-zinc-400 font-mono animate-pulse">
-                                {executionStep}
-                            </p>
+                    ) : (
+                        <div className="h-full flex flex-col items-center justify-center text-center space-y-4 py-16">
+                            <div className="relative mx-auto w-12 h-12 flex items-center justify-center">
+                                <div className="absolute inset-0 rounded-full border-2 border-primary/20 animate-ping" />
+                                <RotateCw className="h-7 w-7 text-primary animate-spin" />
+                            </div>
+                            <div className="space-y-1">
+                                <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                                    Executing {activeCategoryMeta.label}
+                                </h3>
+                                <p className="text-xs text-zinc-500 dark:text-zinc-400 font-mono animate-pulse">
+                                    {executionStep}
+                                </p>
+                            </div>
                         </div>
-                    </div>
+                    )
                 ) : currentResult ? (
                     /* Completed Result View */
                     <div className="space-y-4 w-full pb-16 px-2">
                         {/* View: Primary Markdown / Stream / Entities */}
                         {outputFormat === 'markdown' && (
                             <div className="space-y-5">
+                                {isTaskFailed && !output?.content ? (
+                                    <div className="rounded-xl border border-rose-500/40 bg-rose-500/[0.04] dark:bg-rose-950/20 p-5 space-y-4">
+                                        <div className="flex items-start gap-3">
+                                            <div className="p-2 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-500 shrink-0">
+                                                <XCircle className="h-5 w-5" />
+                                            </div>
+                                            <div className="space-y-1 min-w-0">
+                                                <div className="flex items-center gap-2">
+                                                    <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                                                        Task Execution Failed
+                                                    </h3>
+                                                    <Badge variant="outline" className="text-[10px] font-mono border-rose-500/40 text-rose-500 bg-rose-500/10">
+                                                        {taskStatus || 'FAILED'}
+                                                    </Badge>
+                                                </div>
+                                                <p className="text-xs text-zinc-600 dark:text-zinc-400 font-mono break-words">
+                                                    {failedErrorMessage}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                                            {handleRunTask && (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    onClick={handleRunTask}
+                                                    className="rounded h-8 px-3 text-xs font-mono gap-1.5 bg-rose-600 hover:bg-rose-700 text-white cursor-pointer"
+                                                >
+                                                    <RotateCcw className="h-3.5 w-3.5" />
+                                                    Retry Task
+                                                </Button>
+                                            )}
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => setOutputFormat('trace')}
+                                                className="rounded h-8 px-3 text-xs font-mono border-zinc-300 dark:border-zinc-700 cursor-pointer"
+                                            >
+                                                Inspect Failure in Trace
+                                            </Button>
+                                        </div>
+                                    </div>
+                                ) : null}
+
+                                {normalizedCategory === 'task' && streamState?.events?.length > 0 && !isTaskFailed && (
+                                    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 overflow-hidden">
+                                        <div className="px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowInlinePipeline((v) => !v)}
+                                                className="flex items-center gap-2 font-mono text-zinc-700 dark:text-zinc-300 hover:text-primary transition-colors cursor-pointer"
+                                            >
+                                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                                                <span className="font-semibold">Execution Pipeline</span>
+                                                <span className="text-zinc-400">•</span>
+                                                <span className="text-[11px] text-zinc-500 flex items-center gap-1">
+                                                    <Globe className="h-3 w-3" /> {streamState.sources?.length || 0} sources
+                                                </span>
+                                                <span className="text-zinc-400">•</span>
+                                                <span className="text-[11px] text-zinc-500">
+                                                    {Math.max(streamState.facts?.length || 0, streamState.metrics?.factsFound || 0)} facts
+                                                </span>
+                                                {showInlinePipeline ? <ChevronDown className="h-3.5 w-3.5 ml-1" /> : <ChevronRight className="h-3.5 w-3.5 ml-1" />}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setOutputFormat('trace')}
+                                                className="text-[11px] font-mono text-primary hover:underline cursor-pointer"
+                                            >
+                                                Open Trace Tab
+                                            </button>
+                                        </div>
+                                        {showInlinePipeline && (
+                                            <div className="p-3 border-t border-zinc-200 dark:border-zinc-800">
+                                                <TaskExecutionProgress
+                                                    streamState={streamState}
+                                                    isRunning={false}
+                                                    fallbackQuery={prompt}
+                                                />
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                                 <div className="prose dark:prose-invert prose-sm max-w-none leading-relaxed font-sans text-zinc-800 dark:text-zinc-200 prose-pre:bg-zinc-100 prose-pre:text-zinc-900 dark:prose-pre:bg-zinc-900 dark:prose-pre:text-zinc-100 prose-p:leading-relaxed prose-a:text-primary">
                                     <ReactMarkdown
                                         remarkPlugins={[remarkGfm]}
@@ -354,25 +454,35 @@ export default function PlaygroundRightPane({
                                         Trace: <strong className={includeTrace ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-900 dark:text-zinc-100'}>{includeTrace ? 'enabled' : 'disabled'}</strong>
                                     </span>
                                 </div>
-                                <div className="space-y-2">
-                                    {[
-                                        { step: '1. Intent & Spec Decomposition', duration: '140ms', status: 'done' },
-                                        { step: '2. Multi-Agent Vector & Stream Ingestion', duration: '980ms', status: 'done' },
-                                        { step: '3. Verification & Cross-Source Deduplication', duration: '410ms', status: 'done' },
-                                        { step: '4. Final Synthesis & Schema Alignment', duration: '520ms', status: 'done' },
-                                    ].map((item, idx) => (
-                                        <div
-                                            key={idx}
-                                            className="flex items-center justify-between p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 text-xs font-mono shadow-xs"
-                                        >
-                                            <div className="flex items-center gap-2">
-                                                <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                                                <span className="text-zinc-800 dark:text-zinc-200">{item.step}</span>
+                                {normalizedCategory === 'task' && streamState?.events?.length > 0 ? (
+                                    <TaskExecutionProgress
+                                        streamState={streamState}
+                                        isRunning={false}
+                                        isFailed={isTaskFailed}
+                                        errorMessage={failedErrorMessage}
+                                        fallbackQuery={prompt}
+                                    />
+                                ) : (
+                                    <div className="space-y-2">
+                                        {[
+                                            { step: '1. Intent & Spec Decomposition', duration: '140ms', status: 'done' },
+                                            { step: '2. Multi-Agent Vector & Stream Ingestion', duration: '980ms', status: 'done' },
+                                            { step: '3. Verification & Cross-Source Deduplication', duration: '410ms', status: 'done' },
+                                            { step: '4. Final Synthesis & Schema Alignment', duration: '520ms', status: 'done' },
+                                        ].map((item, idx) => (
+                                            <div
+                                                key={idx}
+                                                className="flex items-center justify-between p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 text-xs font-mono shadow-xs"
+                                            >
+                                                <div className="flex items-center gap-2">
+                                                    <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                                                    <span className="text-zinc-800 dark:text-zinc-200">{item.step}</span>
+                                                </div>
+                                                <span className="text-zinc-500 text-[11px]">{item.duration}</span>
                                             </div>
-                                            <span className="text-zinc-500 text-[11px]">{item.duration}</span>
-                                        </div>
-                                    ))}
-                                </div>
+                                        ))}
+                                    </div>
+                                )}
 
                                 {/* Show reasoning trace inline in Trace tab as well */}
                                 {output?.basis && output.basis.length > 0 && (

@@ -16,6 +16,9 @@ class ExecutionTimeline {
    */
   async append(event) {
     const { taskId } = event;
+    if (!taskId || taskId === 'system') {
+      return null;
+    }
     
     if (!this.queues.has(taskId)) {
       this.queues.set(taskId, Promise.resolve());
@@ -62,8 +65,8 @@ class ExecutionTimeline {
         await eventBus.publish(taskId, publicEvent);
         return publicEvent;
       } catch (error) {
-        console.error(`ExecutionTimeline append failed for task ${event.taskId}:`, error);
-        throw error;
+        console.error(`ExecutionTimeline append failed for task ${event.taskId}:`, error.message);
+        return null;
       }
     });
 

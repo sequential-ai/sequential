@@ -122,6 +122,7 @@ const worker = new Worker(
       console.log(`[Task ${taskId}] Starting PLAN job (Mode: ${mode}) for query: "${mainQuery}"...`);
       await prisma.task.update({ where: { id: taskId }, data: { status: "PLANNING", startedAt: new Date() } });
       EventMapper.mapTaskStarted(taskId, mode, mainQuery);
+      EventMapper.mapWorkerStarted(taskId, 'planner', { query: mainQuery });
       
       const run = await createWorkerRun(taskId, "PLANNER", "openrouter", "gpt-4o-mini", { query: mainQuery, taskSpec });
       try {
@@ -142,6 +143,13 @@ const worker = new Worker(
         
         const subqueries = result.subQueries || result.queries || [mainQuery];
         const selectedQueries = subqueries.slice(0, limit);
+        EventMapper.mapPlannerSubqueries(
+          taskId,
+          selectedQueries.map(sq => ({
+            query: sq.query || sq,
+            purpose: sq.purpose || ""
+          }))
+        );
         console.log(`[Task ${taskId}] PLAN complete. Generated ${selectedQueries.length} subqueries.`);
         for (const sq of selectedQueries) {
           const sqText = sq.query || sq;
@@ -151,7 +159,10 @@ const worker = new Worker(
       } catch (err) {
         console.error(`[Task ${taskId}] ${job.name} failed:`, err.message);
         await failWorkerRun(run.id, err);
+        await prisma.task.update({ where: { id: taskId }, data: { status: "FAILED" } }).catch(() => {});
         EventMapper.mapWorkerFailed(taskId, 'planner', { error: err.message });
+        EventMapper.mapTaskFailed(taskId, err.message);
+        destroyContext(taskId);
         throw err;
       }
     } 
@@ -160,6 +171,7 @@ const worker = new Worker(
       const activeQuery = subQuery || mainQuery;
       console.log(`[Task ${taskId}] Starting SEARCH job for query: "${activeQuery}"...`);
       await prisma.task.update({ where: { id: taskId }, data: { status: "RUNNING" } });
+      EventMapper.mapWorkerStarted(taskId, 'search', { query: activeQuery });
       const run = await createWorkerRun(taskId, "SEARCH", "serper", "default", { query: activeQuery });
       try {
         const searcher = new SearchWorker();
@@ -224,6 +236,7 @@ const worker = new Worker(
     else if (job.name === "SCRAPE") {
       const { url } = job.data;
       console.log(`[Task ${taskId}] Starting SCRAPE job for URL: ${url}...`);
+      EventMapper.mapWorkerStarted(taskId, 'scraper', { url });
       EventMapper.mapSourceLifecycle(taskId, 'SCRAPE', url, 'fetching');
       
       const TTL_HOURS = parseInt(process.env.WEB_CACHE_TTL_HOURS || "12", 10);
@@ -293,6 +306,7 @@ const worker = new Worker(
     else if (job.name === "EXTRACT") {
       const { url } = job.data;
       console.log(`[Task ${taskId}] Starting EXTRACT job for URL: ${url}...`);
+      EventMapper.mapWorkerStarted(taskId, 'extract', { url });
       const run = await createWorkerRun(taskId, "EXTRACT", "openrouter", "gpt-4o-mini", { url });
       try {
         const searchQuery = `${subQuery || mainQuery} ${purpose || ""}`.trim();
@@ -368,6 +382,7 @@ const worker = new Worker(
               evidence: fact.evidence,
               confidence: fact.confidence,
               sourceId,
+              sourceUrl: fact.sourceUrl || url,
               worker: 'extract',
               timestamp: new Date().toISOString()
             });
@@ -527,6 +542,10 @@ const worker = new Worker(
         }
 
         console.log(`[Task ${taskId}] Starting synthesis worker...`);
+        EventMapper.mapWorkerStarted(taskId, 'synthesis', {
+          factsCount: aggregatedFacts.length,
+          sourcesCount: processedSources.length
+        });
         const synthesizer = new SynthesisWorker({ mode });
         const result = await synthesizer.execute(taskId, {
           query: mainQuery,
@@ -749,7 +768,7 @@ const worker = new Worker(
         }
 
         EventMapper.mapWorkerFailed(taskId, 'synthesis', { error: err.message });
-        // Emit failed event via mapping or pipeline directly if needed. We don't have mapTaskFailed, so we'll just log.
+        EventMapper.mapTaskFailed(taskId, err.message);
         destroyContext(taskId);
         throw err;
       }

@@ -26,9 +26,8 @@ class SynthesisWorker extends BaseWorker {
       });
     }
 
-     systemPrompt = SYNTHESIS_SYSTEM_PROMPT;
-    let llmResponseFormat = { type: "json_object" };
     let systemPrompt = SYNTHESIS_SYSTEM_PROMPT;
+    let llmResponseFormat = { type: "json_object" };
     
     if (input.responseFormat === "markdown") {
       systemPrompt = `You are the final synthesis worker for Sequential AI.\n\nYour responsibility is to produce the final research result as a highly presentable, pure MARKDOWN string.\n\nIMPORTANT INSTRUCTIONS:\n1. Always start your response with a large level-1 heading (# Title) that perfectly summarizes the research topic.\n2. Do NOT generate JSON. Do NOT wrap your answer in a JSON object (e.g. no "summary" or "data" fields).\n3. Use Markdown tables if the answer requires tabular data.\n4. Keep the presentation simple, clean, and professional, similar to a README.md file.\n5. Use proper heading hierarchy (##, ###), lists, and bold text as appropriate.\n6. Ensure you cite your sources properly in the text.`;

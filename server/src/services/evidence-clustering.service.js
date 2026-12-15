@@ -4,6 +4,13 @@
  * to distinguish independent corroboration from syndicated content.
  */
 
+let EventMapper = null;
+try {
+  EventMapper = require('../sse/EventMapper');
+} catch (error) {
+  console.warn('[EvidenceClustering] EventMapper not available');
+}
+
 let embeddingService = null;
 try {
   embeddingService = require('./embedding.service');
@@ -22,7 +29,7 @@ class EvidenceClusteringService {
    * @param {Array} evidence - Array of evidence objects with claim, sourceUrl, etc.
    * @returns {Array} Array of claim clusters
    */
-  async clusterEvidence(evidence) {
+  async clusterEvidence(evidence, taskId = null) {
     if (!Array.isArray(evidence) || evidence.length === 0) {
       return [];
     }
@@ -102,9 +109,11 @@ class EvidenceClusteringService {
     // Detect contradictions between clusters
     this.detectClusterContradictions(clusters);
 
-    // Emit clustering events for observability
-    for (const cluster of clusters) {
-      EventMapper.mapEvidenceClustered('system', 'clustering', cluster);
+    // Emit clustering events for observability when a valid taskId is provided
+    if (EventMapper && taskId && taskId !== 'system') {
+      for (const cluster of clusters) {
+        EventMapper.mapEvidenceClustered(taskId, 'clustering', cluster);
+      }
     }
 
     return clusters;

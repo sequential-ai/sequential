@@ -29,6 +29,19 @@ class EventMapper {
     eventPipeline.push(event);
   }
 
+  static mapTaskFailed(taskId, errorMessage, durationMs = null) {
+    const event = this._buildBaseEvent(taskId, 'system', 'task.failed', {
+      error: errorMessage || 'Task execution failed',
+      durationMs,
+    });
+    eventPipeline.push(event);
+  }
+
+  static mapPlannerSubqueries(taskId, subQueries, correlationId) {
+    const event = this._buildBaseEvent(taskId, 'planner', 'planner.subqueries', { subQueries }, correlationId);
+    eventPipeline.push(event);
+  }
+
   // --- Worker Lifecycle ---
 
   static mapWorkerStarted(taskId, workerId, input) {
@@ -74,10 +87,12 @@ class EventMapper {
     // Send to EventPipeline, which will handle batching into `facts.batch`
     for (const fact of facts) {
       const event = this._buildBaseEvent(taskId, workerId, 'internal.fact.found', {
-        id: fact.id,
+        id: fact.id || fact.factId,
         claim: fact.claim,
+        evidence: fact.evidence,
         confidence: fact.confidence,
-        sourceId: fact.sourceId || fact.sourceUrl
+        sourceId: fact.sourceId || fact.sourceUrl,
+        sourceUrl: fact.sourceUrl || null
       }, correlationId);
       eventPipeline.push(event);
     }

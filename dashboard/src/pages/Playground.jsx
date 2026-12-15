@@ -84,6 +84,7 @@ import PlaygroundHeader from '@/components/playground/PlaygroundHeader'
 import PlaygroundHistory from '@/components/playground/PlaygroundHistory'
 import PlaygroundLeftPane from '@/components/playground/PlaygroundLeftPane'
 import PlaygroundRightPane from '@/components/playground/PlaygroundRightPane'
+import { useTaskStream } from '@/hooks/useTaskStream'
 
 export const API_CATEGORIES = [
     {
@@ -222,6 +223,33 @@ export default function Playground() {
     const [isRunning, setIsRunning] = useState(false)
     const [currentResult, setCurrentResult] = useState(null)
     const [executionStep, setExecutionStep] = useState('')
+    const [activeTaskId, setActiveTaskId] = useState(null)
+
+    const { streamState, reset: resetStream } = useTaskStream(activeTaskId, {
+        enabled: normalizedCategory === 'task' && Boolean(activeTaskId),
+        onComplete: async () => {
+            if (!activeTaskId) return
+            try {
+                const statusRes = await api.getTaskStatus(activeTaskId)
+                const taskData = statusRes.data
+                if (taskData) {
+                    setCurrentResult(taskData)
+                    setHistoryList((prev) => {
+                        const filtered = prev.filter((item) => item.id !== taskData.id)
+                        return [taskData, ...filtered]
+                    })
+                }
+            } catch (err) {
+                console.error('Failed to fetch completed task status:', err)
+            } finally {
+                setIsRunning(false)
+                setExecutionStep('')
+            }
+        },
+        onError: () => {
+            setExecutionStep('Stream interrupted — falling back to status polling...')
+        }
+    })
 
     // Resizable Splitter State
     const [leftWidth, setLeftWidth] = useState(38)
@@ -271,6 +299,8 @@ export default function Playground() {
             setOutputFormat('markdown')
         }
         setCurrentResult(null)
+        setActiveTaskId(null)
+        resetStream()
     }, [normalizedCategory])
 
     // Load task if ID is provided in URL
@@ -278,10 +308,19 @@ export default function Playground() {
         if (!id) return;
         const loadTask = async () => {
             try {
+                if (normalizedCategory === 'task') {
+                    setActiveTaskId(id);
+                }
                 const res = await api.getTaskStatus(id);
                 if (res.data) {
                     const taskData = res.data;
-                    setCurrentResult(taskData);
+                    const st = taskData?.status || taskData?.run?.status;
+                    if (st === 'COMPLETED' || st === 'FAILED' || st === 'CANCELED') {
+                        setCurrentResult(taskData);
+                        setIsRunning(false);
+                    } else {
+                        setIsRunning(true);
+                    }
                     setPrompt(taskData.query || 'Loaded Task');
                 }
             } catch (err) {
@@ -336,6 +375,8 @@ export default function Playground() {
         setCurrentResult(null)
 
         if (normalizedCategory === 'task') {
+            setActiveTaskId(null)
+            resetStream()
             setExecutionStep('Initializing task...')
             try {
                 // Determine taskSpec to pass
@@ -363,30 +404,8 @@ export default function Playground() {
                     throw new Error("No task ID returned")
                 }
 
-                setExecutionStep('Task running on backend... (Polling)')
-
-                // Poll every 2 seconds
-                const pollInterval = setInterval(async () => {
-                    try {
-                        const statusRes = await api.getTaskStatus(taskId)
-                        const taskData = statusRes.data
-
-                        const status = taskData?.status || taskData?.run?.status
-                        if (status === 'COMPLETED' || status === 'FAILED' || status === 'CANCELED') {
-                            clearInterval(pollInterval)
-
-                            setCurrentResult(taskData)
-                            setHistoryList(prev => [taskData, ...prev])
-                            setIsRunning(false)
-                            setExecutionStep('')
-                    }
-                    } catch (pollErr) {
-                        console.error("Polling error:", pollErr)
-                        clearInterval(pollInterval)
-                        setIsRunning(false)
-                        setExecutionStep('Error checking task status')
-                    }
-                }, 2000)
+                setExecutionStep('Streaming live execution...')
+                setActiveTaskId(taskId)
 
             } catch (err) {
                 console.error("Error creating task:", err)
@@ -535,6 +554,7 @@ export default function Playground() {
         isOutputCopied,
         outputFormat,
         executionStep,
+        streamState,
         isCodeModalOpen,
     }
 
