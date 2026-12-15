@@ -1,9 +1,7 @@
 const { Queue } = require("bullmq");
-const IORedis = require("ioredis");
+const { createRedisConnection } = require("../db/redis-connection");
 
-const connection = new IORedis(process.env.REDIS_URL || "redis://localhost:6379", {
-  maxRetriesPerRequest: null,
-});
+const connection = createRedisConnection();
 
 const researchQueue = new Queue("researchQueue", { connection });
 
