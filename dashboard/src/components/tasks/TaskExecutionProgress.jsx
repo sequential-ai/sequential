@@ -26,21 +26,37 @@ function getDomain(url) {
   }
 }
 
+function getRootDomain(domain) {
+  if (!domain) return ''
+  const parts = domain.split('.').filter(Boolean)
+  if (parts.length <= 2) return domain
+  return parts.slice(-2).join('.')
+}
+
 export function SourceFavicon({ url, domain, className = 'w-4 h-4' }) {
   const [failed, setFailed] = useState(false)
-  const resolvedDomain = domain || getDomain(url)
+  const rawDomain = domain || getDomain(url)
+  const resolvedDomain = getRootDomain(rawDomain)
 
   if (!resolvedDomain || failed) {
-    return <Globe className={`${className} text-zinc-400 shrink-0`} />
+    const letter = (resolvedDomain || rawDomain || '?').charAt(0).toUpperCase()
+    return (
+      <span
+        className={`${className} rounded-full bg-zinc-200 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 inline-flex items-center justify-center text-[9px] font-mono font-bold shrink-0 select-none`}
+        title={rawDomain}
+      >
+        {letter}
+      </span>
+    )
   }
 
   return (
     <img
-      src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(resolvedDomain)}&sz=32`}
+      src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(resolvedDomain)}&sz=64`}
       alt={resolvedDomain}
       loading="lazy"
       onError={() => setFailed(true)}
-      className={`${className} rounded-sm object-contain shrink-0 bg-white dark:bg-zinc-800`}
+      className={`${className} rounded-full object-contain shrink-0 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 p-0.5`}
     />
   )
 }

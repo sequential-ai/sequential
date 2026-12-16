@@ -125,7 +125,7 @@ const getTaskStatus = async (req, res) => {
 
     const task = await prisma.task.findUnique({
       where: { id },
-      include: { workerRuns: true },
+      include: { workerRuns: true, taskEvidences: true },
     });
 
     if (!task) {
@@ -135,16 +135,31 @@ const getTaskStatus = async (req, res) => {
     // Read per-task settings that were persisted at creation time.
     const taskInput = task.input || {};
     const responseFormat = taskInput.responseFormat || "markdown";
-    const includeTrace = Boolean(taskInput.includeTrace);
+    const includeTrace = taskInput.includeTrace !== false;
 
     const scrapeRuns = task.workerRuns?.filter(r => r.workerType === "SCRAPE" && r.status === "COMPLETED") || [];
+    const evidences = Array.isArray(task.taskEvidences) ? task.taskEvidences : [];
     const taskSources = (Array.isArray(task.sources) ? task.sources : []).map(src => {
       const scrapeRun = scrapeRuns.find(r => r.input?.url === src.url || r.output?.url === src.url);
+      const matchingExcerpts = evidences
+        .filter(ev => ev.sourceUrl === src.url || ev.sourceId === src.id)
+        .map(ev => ev.evidence || ev.claim)
+        .filter(Boolean);
+
+      if (matchingExcerpts.length === 0 && scrapeRun?.output?.content) {
+        const snippet = String(scrapeRun.output.content)
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 320);
+        if (snippet) matchingExcerpts.push(snippet);
+      }
+
       return {
         id: src.id,
         title: scrapeRun?.output?.title || src.title || null,
         domain: src.domain,
-        url: src.url
+        url: src.url,
+        excerpts: matchingExcerpts.slice(0, 2),
       };
     });
     let basis;
@@ -158,7 +173,7 @@ const getTaskStatus = async (req, res) => {
             excerpts: Array.isArray(src.excerpts) ? src.excerpts : [],
           })),
           reasoning: task.execution?.synthesisReasoning || null,
-          confidence: task.execution?.confidence || null,
+          confidence: task.execution?.confidence ?? 0.9,
         },
       ];
     }

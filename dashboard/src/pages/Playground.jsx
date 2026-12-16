@@ -198,7 +198,7 @@ export default function Playground() {
     const [isStructuredOutput, setIsStructuredOutput] = useState(false)
     const [schemaTemplate, setSchemaTemplate] = useState('{\n  "title": "string",\n  "keyFindings": ["string"],\n  "confidenceScore": 0.95\n}')
     const [responseFormat, setResponseFormat] = useState('markdown') // 'markdown' | 'json'
-    const [includeTrace, setIncludeTrace] = useState(false)
+    const [includeTrace, setIncludeTrace] = useState(true)
 
     // Task Filter Dropdown States
     const [location, setLocation] = useState('US — United States')

@@ -393,7 +393,26 @@ export function useTaskStream(taskId, { enabled = true, onComplete, onError } = 
                 (parsed.type === 'worker.failed' && ['synthesis', 'planner'].includes(parsed.workerId))
               ) {
                 finished = true
+                if (pollTimer) clearInterval(pollTimer)
                 onCompleteRef.current?.(parsed)
+              } else if (parsed.type === 'worker.completed' && parsed.workerId === 'synthesis') {
+                // Synthesis finished; verify task completion immediately in case task.completed lags
+                setTimeout(async () => {
+                  if (finished) return
+                  try {
+                    const res = await api.getTaskStatus(taskId)
+                    const st = res.data?.status || res.data?.run?.status
+                    if (st === 'COMPLETED' || st === 'FAILED' || st === 'CANCELED') {
+                      finished = true
+                      if (pollTimer) clearInterval(pollTimer)
+                      setStreamState((prev) => ({
+                        ...prev,
+                        status: st === 'COMPLETED' ? 'completed' : 'failed',
+                      }))
+                      onCompleteRef.current?.({ status: st, taskData: res.data })
+                    }
+                  } catch { /* ignore */ }
+                }, 350)
               }
             } catch (parseErr) {
               console.warn('Failed to parse SSE frame:', parseErr)
@@ -414,6 +433,13 @@ export function useTaskStream(taskId, { enabled = true, onComplete, onError } = 
     }
 
     connectSSE()
+    // Always run a lightweight safety poll alongside SSE so completed tasks never hang in loading
+    pollTimer = setTimeout(() => {
+      if (!finished) {
+        pollTimer = null
+        startPollingFallback()
+      }
+    }, 2500)
 
     return () => {
       finished = true

@@ -30,7 +30,7 @@ class SynthesisWorker extends BaseWorker {
     let llmResponseFormat = { type: "json_object" };
     
     if (input.responseFormat === "markdown") {
-      systemPrompt = `You are the final synthesis worker for Sequential AI.\n\nYour responsibility is to produce the final research result as a highly presentable, pure MARKDOWN string.\n\nIMPORTANT INSTRUCTIONS:\n1. Always start your response with a large level-1 heading (# Title) that perfectly summarizes the research topic.\n2. Do NOT generate JSON. Do NOT wrap your answer in a JSON object (e.g. no "summary" or "data" fields).\n3. Use Markdown tables if the answer requires tabular data.\n4. Keep the presentation simple, clean, and professional, similar to a README.md file.\n5. Use proper heading hierarchy (##, ###), lists, and bold text as appropriate.\n6. Ensure you cite your sources properly in the text.`;
+      systemPrompt = `You are the final synthesis worker for Sequential AI.\n\nYour responsibility is to produce the final research result as a highly presentable, pure MARKDOWN string.\n\nIMPORTANT INSTRUCTIONS:\n1. Always start your response with a large level-1 heading (# Title) that perfectly summarizes the research topic.\n2. Do NOT generate JSON. Do NOT wrap your answer in a JSON object (e.g. no "summary" or "data" fields).\n3. Use Markdown tables if the answer requires tabular data.\n4. Keep the presentation simple, clean, and professional, similar to a README.md file.\n5. Use proper heading hierarchy (##, ###), lists, and bold text as appropriate.\n6. Ensure you cite your sources properly in the text.\n7. If relevant "images" are provided in the input and add useful visual context (diagrams, charts, architecture visuals), embed them naturally in the Markdown using ![caption](url).`;
       if (input.taskSpec) {
         systemPrompt += `\n\nUse the following JSON schema strictly as a conceptual guide for what information to include in your Markdown output, but remember: DO NOT output JSON:\n${JSON.stringify(input.taskSpec)}`;
       }
@@ -114,6 +114,7 @@ class SynthesisWorker extends BaseWorker {
       query: input.query.trim(),
       facts: factStrings,
       sources: input.sources || [],
+      ...(Array.isArray(input.images) && input.images.length > 0 ? { images: input.images } : {}),
       previousValidationErrors: input.validationErrors || undefined
     };
 

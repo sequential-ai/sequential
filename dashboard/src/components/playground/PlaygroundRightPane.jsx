@@ -1,96 +1,125 @@
 import React, { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Check, Copy, Code2, RotateCw, Search, CheckCircle2, ExternalLink, Brain, ChevronDown, ChevronRight, Globe, XCircle, RotateCcw } from 'lucide-react'
+import { Check, Copy, Code2, RotateCw, Search, CheckCircle2, ExternalLink, Brain, ChevronDown, ChevronUp, ChevronRight, Globe, XCircle, RotateCcw } from 'lucide-react'
 import CodeDialog from '@/components/CodeDialog'
-import TaskExecutionProgress from '@/components/tasks/TaskExecutionProgress'
+import TaskExecutionProgress, { SourceFavicon } from '@/components/tasks/TaskExecutionProgress'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import ReactJsonModule from 'react-json-view'
 const ReactJson = ReactJsonModule.default || ReactJsonModule
 import { useTheme } from '@/context/ThemeContext'
 
-// ─── Collapsible Reasoning Trace (Basis) Block ───────────────────────────────
+// ─── Basis & Citations Block (Matches Screenshot) ───────────────────────────
 function BasisBlock({ basis }) {
     const [expanded, setExpanded] = React.useState(true)
     if (!basis || basis.length === 0) return null
 
+    const primary = basis[0]
+    const confidence = primary.confidence ?? 0.9
+    const confidenceLabel =
+        confidence >= 0.75 ? 'High confidence' : confidence >= 0.45 ? 'Medium confidence' : 'Low confidence'
+    const confidenceColor =
+        confidence >= 0.75
+            ? 'text-emerald-500'
+            : confidence >= 0.45
+                ? 'text-amber-500'
+                : 'text-rose-500'
+    const dotColor =
+        confidence >= 0.75
+            ? 'bg-emerald-500'
+            : confidence >= 0.45
+                ? 'bg-amber-500'
+                : 'bg-rose-500'
+
+    const allCitations = basis.flatMap((b) => b.citations || [])
+    const uniqueCitations = []
+    const seenUrls = new Set()
+    for (const c of allCitations) {
+        if (c.url && !seenUrls.has(c.url)) {
+            seenUrls.add(c.url)
+            uniqueCitations.push(c)
+        }
+    }
+
     return (
-        <div className="space-y-2">
-            <button
-                type="button"
-                onClick={() => setExpanded((v) => !v)}
-                className="flex items-center gap-2 text-[11px] font-mono font-semibold uppercase text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-300 transition-colors cursor-pointer select-none group"
-            >
-                <Brain className="h-3.5 w-3.5 text-primary" />
-                <span className="tracking-wider">Agent Reasoning Trace</span>
-                {expanded
-                    ? <ChevronDown className="h-3 w-3 opacity-60" />
-                    : <ChevronRight className="h-3 w-3 opacity-60" />}
-            </button>
+        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-4 sm:p-5 space-y-4">
+            {/* Top Header: BASIS + Confidence */}
+            <div className="flex items-center justify-between gap-4">
+                <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                    BASIS
+                </span>
+                <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${confidenceColor}`}>
+                    <span className={`w-2 h-2 rounded-full ${dotColor}`} />
+                    {confidenceLabel}
+                </span>
+            </div>
 
-            {expanded && basis.map((b, bi) => (
-                <div
-                    key={bi}
-                    className="rounded-xl border border-primary/20 bg-primary/[0.03] dark:bg-primary/[0.05] p-4 space-y-3"
-                >
-                    {/* Reasoning text */}
-                    {b.reasoning && (
-                        <div className="space-y-1">
-                            <span className="text-[10px] font-mono font-semibold uppercase text-primary/60 tracking-wider">Reasoning</span>
-                            <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">{b.reasoning}</p>
-                        </div>
-                    )}
+            {/* Reasoning Summary */}
+            {basis.map((b, bi) =>
+                b.reasoning ? (
+                    <p key={bi} className="text-xs sm:text-[13px] text-zinc-700 dark:text-zinc-300 leading-relaxed">
+                        {b.reasoning}
+                    </p>
+                ) : null
+            )}
 
-                    {/* Confidence pill */}
-                    {b.confidence != null && (
-                        <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">Confidence</span>
-                            <div className="flex-1 h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
-                                <div
-                                    className="h-full rounded-full bg-emerald-500 transition-all"
-                                    style={{ width: `${Math.round(b.confidence * 100)}%` }}
-                                />
+            {/* Logo Strip + Collapse/Expand Toggle */}
+            {uniqueCitations.length > 0 && (
+                <div className="flex items-center justify-between pt-1">
+                    <div className="flex items-center -space-x-1.5">
+                        {uniqueCitations.slice(0, 6).map((cite, idx) => (
+                            <div key={idx} className="ring-2 ring-white dark:ring-[#111113] rounded-full">
+                                <SourceFavicon url={cite.url} className="w-5 h-5" />
                             </div>
-                            <span className="text-[11px] font-mono font-semibold text-emerald-600 dark:text-emerald-400">
-                                {(b.confidence * 100).toFixed(0)}%
-                            </span>
-                        </div>
-                    )}
+                        ))}
+                    </div>
 
-                    {/* Citations */}
-                    {b.citations && b.citations.length > 0 && (
-                        <div className="space-y-1.5">
-                            <span className="text-[10px] font-mono font-semibold uppercase text-zinc-500 tracking-wider">
-                                Citations ({b.citations.length})
-                            </span>
-                            <div className="space-y-2">
-                                {b.citations.map((cite, ci) => (
-                                    <div
-                                        key={ci}
-                                        className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 p-2.5 space-y-1"
-                                    >
-                                        <a
-                                            href={cite.url}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="flex items-center justify-between gap-2 text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:text-primary dark:hover:text-primary transition-colors group"
-                                        >
-                                            <span className="truncate">{cite.title || cite.url}</span>
-                                            <ExternalLink className="h-3 w-3 text-zinc-400 shrink-0 group-hover:text-primary transition-colors" />
-                                        </a>
-                                        {cite.excerpts && cite.excerpts.length > 0 && (
-                                            <p className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 leading-relaxed line-clamp-2">
-                                                &ldquo;{cite.excerpts[0]}&rdquo;
-                                            </p>
-                                        )}
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
+                    <button
+                        type="button"
+                        onClick={() => setExpanded((v) => !v)}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+                    >
+                        <span>{expanded ? 'Collapse' : `Expand (${uniqueCitations.length})`}</span>
+                        {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                    </button>
                 </div>
-            ))}
+            )}
+
+            {/* Numbered Citations List */}
+            {expanded && uniqueCitations.length > 0 && (
+                <div className="space-y-4 pt-2 border-t border-zinc-200/70 dark:border-zinc-800/70">
+                    {uniqueCitations.map((cite, ci) => (
+                        <div key={ci} className="flex items-start gap-3 text-xs">
+                            <span className="font-mono text-zinc-400 dark:text-zinc-500 pt-0.5 shrink-0">
+                                [{ci + 1}]
+                            </span>
+                            <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex items-center gap-2">
+                                    <SourceFavicon url={cite.url} className="w-4 h-4 shrink-0" />
+                                    <a
+                                        href={cite.url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="font-semibold text-zinc-900 dark:text-zinc-100 hover:text-primary transition-colors inline-flex items-center gap-1.5 truncate"
+                                    >
+                                        <span className="truncate">{cite.title || cite.url}</span>
+                                        <ExternalLink className="h-3 w-3 text-zinc-400 shrink-0" />
+                                    </a>
+                                </div>
+                                <div className="text-[11px] font-mono text-zinc-500 truncate pl-6">
+                                    {cite.url}
+                                </div>
+                                {cite.excerpts && cite.excerpts.length > 0 && (
+                                    <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed pl-6 line-clamp-4">
+                                        {cite.excerpts[0]}
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
         </div>
     )
 }
@@ -348,7 +377,28 @@ export default function PlaygroundRightPane({
                                             tr: ({ node, ...props }) => <tr className="hover:bg-zinc-50 dark:hover:bg-zinc-900/50 transition-colors" {...props} />,
                                             h1: ({ node, ...props }) => <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-white mt-10 mb-6 tracking-tight leading-tight" {...props} />,
                                             h2: ({ node, ...props }) => <h2 className="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white mt-8 mb-5 tracking-tight" {...props} />,
-                                            h3: ({ node, ...props }) => <h3 className="text-lg sm:text-xl font-semibold text-zinc-900 dark:text-white mt-6 mb-4 tracking-tight" {...props} />
+                                            h3: ({ node, ...props }) => <h3 className="text-lg sm:text-xl font-semibold text-zinc-900 dark:text-white mt-6 mb-4 tracking-tight" {...props} />,
+                                            img: ({ node, src, alt, ...props }) => (
+                                                <figure className="my-5 rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60">
+                                                    <img
+                                                        src={src}
+                                                        alt={alt || 'Extracted visual'}
+                                                        loading="lazy"
+                                                        onError={(e) => {
+                                                            if (e.currentTarget.parentElement) {
+                                                                e.currentTarget.parentElement.style.display = 'none'
+                                                            }
+                                                        }}
+                                                        className="w-full max-h-96 object-contain bg-white dark:bg-zinc-950"
+                                                        {...props}
+                                                    />
+                                                    {alt && (
+                                                        <figcaption className="px-3 py-2 text-[11px] font-mono text-zinc-500 dark:text-zinc-400 border-t border-zinc-200 dark:border-zinc-800">
+                                                            {alt}
+                                                        </figcaption>
+                                                    )}
+                                                </figure>
+                                            ),
                                         }}
                                     >
                                         {output?.content || ''}

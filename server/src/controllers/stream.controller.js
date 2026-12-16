@@ -83,6 +83,31 @@ const streamTaskEvents = async (req, res) => {
       return res.end();
     }
 
+    // Safety check: if DB task is already in a terminal state, emit synthetic terminal event
+    if (["COMPLETED", "FAILED", "CANCELED"].includes(task.status)) {
+      const terminalType =
+        task.status === "COMPLETED"
+          ? "task.completed"
+          : task.status === "CANCELED"
+            ? "task.cancelled"
+            : "task.failed";
+      const syntheticSeq = (missedEvents[missedEvents.length - 1]?.sequence || lastEventId) + 1;
+      const syntheticData = JSON.stringify({
+        schemaVersion: "2.0",
+        sequence: syntheticSeq,
+        timestamp: new Date().toISOString(),
+        taskId,
+        workerId: "orchestrator",
+        type: terminalType,
+        payload: { status: task.status },
+      });
+      res.write(`id: ${syntheticSeq}\n`);
+      res.write(`event: ${terminalType}\n`);
+      res.write(`data: ${syntheticData}\n\n`);
+      if (res.flush) res.flush();
+      return res.end();
+    }
+
     let currentSequence = lastEventId;
 
     // Subscribe to real-time events via Event Bus

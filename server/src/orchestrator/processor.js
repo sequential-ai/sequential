@@ -262,9 +262,11 @@ const worker = new Worker(
         const scraper = new ScraperWorker();
         const result = await scraper.execute(taskId, { url }, taskContext);
         
+        const { extractRelevantImages } = require("../services/image-extraction.service");
+        const scrapeImages = extractRelevantImages([{ content: result.content, url }], mainQuery, 4);
         taskContext.recordSource('fetched');
         taskContext.recordWorkerUsage(`scrape_${run.id}`, null, 0.0005);
-        await completeWorkerRun(run.id, { title: result.title }, 0.0005, null);
+        await completeWorkerRun(run.id, { title: result.title, images: scrapeImages }, 0.0005, null);
         
         EventMapper.mapSourceLifecycle(taskId, 'scraper', url, 'fetched');
         EventMapper.mapMetricsUpdated(taskId, 'scraper', taskContext);
@@ -542,6 +544,40 @@ const worker = new Worker(
         }
 
         console.log(`[Task ${taskId}] Starting synthesis worker...`);
+        const scrapeRunsForImages = await prisma.workerRun.findMany({
+          where: { taskId, workerType: "SCRAPE", status: "COMPLETED" },
+          select: { input: true, output: true },
+        });
+        const memoryChunks = await prisma.memory.findMany({
+          where: {
+            organizationId,
+            OR: [
+              { taskId },
+              { sourceUrl: { in: rawSources.slice(0, 20) } },
+            ],
+            deletedAt: null,
+          },
+          select: { sourceUrl: true, content: true },
+          take: 150,
+        });
+        const { extractRelevantImages } = require("../services/image-extraction.service");
+        const preExtractedImages = scrapeRunsForImages
+          .flatMap((r) => (Array.isArray(r.output?.images) ? r.output.images : []));
+        const memoryImages = extractRelevantImages(
+          memoryChunks.map((m) => ({ url: m.sourceUrl, content: m.content })),
+          mainQuery,
+          4
+        );
+        const seenImgUrls = new Set();
+        const relevantImages = [...preExtractedImages, ...memoryImages]
+          .filter((img) => {
+            if (!img?.url || seenImgUrls.has(img.url)) return false;
+            seenImgUrls.add(img.url);
+            return true;
+          })
+          .slice(0, 4);
+        console.log(`[Task ${taskId}] Extracted ${relevantImages.length} query-aligned image(s) for synthesis`);
+
         EventMapper.mapWorkerStarted(taskId, 'synthesis', {
           factsCount: aggregatedFacts.length,
           sourcesCount: processedSources.length
@@ -551,6 +587,7 @@ const worker = new Worker(
           query: mainQuery,
           taskSpec,
           responseFormat,
+          images: relevantImages,
           facts: aggregatedFacts.map(f => ({
             claim: f.claim,
             evidence: f.evidence || f.evidenceText,
