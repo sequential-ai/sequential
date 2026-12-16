@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
+import { PageHeader } from '@/components/PageHeader'
 import {
   Dialog,
   DialogContent,
@@ -325,14 +326,10 @@ export default function Usage() {
     >
       <div className="w-full max-w-full min-w-0 space-y-4">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-border/70">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Usage & Analytics</h1>
-          <p className="text-xs text-muted-foreground mt-1">
-            Monitor API consumption, review execution telemetry, and track compute costs across pipelines.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Usage & Analytics"
+        description="Monitor API consumption, review execution telemetry, and track compute costs across pipelines."
+      />
 
       {/* Filter Toolbar (Matching Reference Layout) */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -797,15 +794,14 @@ export default function Usage() {
                 Close
               </Button>
               <Button
+                variant="primary"
                 size="sm"
                 onClick={() => {
                   setSelectedRequest(null)
                   navigate('/dashboard/tasks')
                 }}
-                className="rounded text-xs font-bold text-white shadow-xs font-mono flex items-center gap-1.5"
-                style={{ background: 'var(--primary, #F2541B)' }}
               >
-                <Play className="h-3 w-3 fill-current" />
+                <Play className="h-3.5 w-3.5 fill-current" />
                 Playground Replay
               </Button>
             </div>

@@ -8,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { PageHeader } from '@/components/PageHeader'
 import {
   Dialog,
   DialogContent,
@@ -278,39 +279,29 @@ export default function Settings() {
     >
       <div className="w-full space-y-6 pb-12">
         {/* Page Title */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground font-sans">
-              Organization
-            </h1>
-            <span
-              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
-                isAdmin
-                  ? 'bg-primary/10 text-primary border-primary/20'
-                  : 'bg-muted text-muted-foreground border-border'
-              }`}
-            >
-              {isAdmin ? 'Admin' : 'Member'}
-            </span>
-          </div>
-
-          {feedback && (
-            <div
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium border animate-in fade-in slide-in-from-top-1 duration-200 flex items-center gap-1.5 ${
-                feedback.type === 'success'
-                  ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
-                  : 'bg-destructive/10 text-destructive border-destructive/20'
-              }`}
-            >
-              {feedback.type === 'success' ? (
-                <Check className="h-3.5 w-3.5" />
-              ) : (
-                <AlertTriangle className="h-3.5 w-3.5" />
-              )}
-              {feedback.message}
-            </div>
-          )}
-        </div>
+        <PageHeader
+          title="Organization Settings"
+          badge={isAdmin ? 'Admin' : 'Member'}
+          description="Manage workspace identity, visibility policies, and administrative controls."
+          actions={
+            feedback ? (
+              <div
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium border animate-in fade-in slide-in-from-top-1 duration-200 flex items-center gap-1.5 ${
+                  feedback.type === 'success'
+                    ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+                    : 'bg-destructive/10 text-destructive border-destructive/20'
+                }`}
+              >
+                {feedback.type === 'success' ? (
+                  <Check className="h-3.5 w-3.5" />
+                ) : (
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                )}
+                {feedback.message}
+              </div>
+            ) : null
+          }
+        />
 
         {/* Member Role Informational Banner */}
         {!isAdmin && (
@@ -370,11 +361,10 @@ export default function Settings() {
                       autoFocus
                     />
                     <Button
+                      variant="primary"
                       size="sm"
                       onClick={handleSaveName}
                       disabled={isSavingName || !nameInputValue.trim()}
-                      className="h-8 px-3 text-xs rounded-md text-white font-medium cursor-pointer"
-                      style={{ background: 'var(--primary)' }}
                     >
                       {isSavingName ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Save'}
                     </Button>

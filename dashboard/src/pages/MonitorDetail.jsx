@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { api } from '@/api/client'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/PageHeader'
 import {
   Play,
   History,
@@ -167,31 +168,36 @@ export default function MonitorDetail() {
   const isCancelled = monitor.status === 'DELETED' || monitor.status === 'PAUSED'
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] px-4 sm:px-8 py-6 max-w-5xl mx-auto space-y-6">
+    <div className="space-y-6">
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-lg font-bold tracking-tight text-zinc-900 dark:text-white">
-          Monitor
-        </h1>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => navigate('/dashboard/monitor')}
-          className="h-8 px-3 text-xs font-mono uppercase tracking-wider gap-1.5 border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 cursor-pointer"
-        >
-          <Play className="h-3 w-3" />
-          New Monitor
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => navigate('/dashboard/monitor/history')}
-          className="h-8 px-3 text-xs font-mono uppercase tracking-wider gap-1.5 border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 cursor-pointer"
-        >
-          <History className="h-3.5 w-3.5" />
-          History
-        </Button>
-      </div>
+      <PageHeader
+        title={monitor.name || 'Monitor Detail'}
+        breadcrumbs={[
+          { label: 'Monitor', href: '/dashboard/monitor' },
+          { label: 'History', href: '/dashboard/monitor/history' },
+          { label: id },
+        ]}
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate('/dashboard/monitor/history')}
+            >
+              <History className="h-3.5 w-3.5" />
+              History
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => navigate('/dashboard/playground/monitor')}
+            >
+              <Play className="h-3.5 w-3.5 fill-current" />
+              New Monitor
+            </Button>
+          </>
+        }
+      />
 
       {/* Back Link */}
       <div>

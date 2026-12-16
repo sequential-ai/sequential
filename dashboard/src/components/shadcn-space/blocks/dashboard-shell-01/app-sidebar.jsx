@@ -88,21 +88,15 @@ const getOrgGradient = (name = "") => {
 
 export const sidebarSections = [
   {
-   
     items: [
-    { title: "Overview", icon: Home, href: "/dashboard" },
-    { title: "Playground", icon: FlaskConicalIcon, href: "/dashboard/playground/task" },
+      { title: "Overview", icon: Home, href: "/dashboard" },
     ]
   },
   {
-    title: "Console",
+    title: "Playground",
     items: [
-      { title: "Task", icon: ListTodo, href: "/dashboard/tasks" },
-      { title: "Monitor", icon: Crosshair, href: "/dashboard/monitor" },
-      { title: "Memory", icon: Database, href: "/dashboard/projects" },
-      // { title: "Search", icon: Search, href: "/dashboard/tasks?search=true" },
-      // { title: "Extract", icon: ScanText, href: "/dashboard/api-keys" },
-      // { title: "Responses", icon: MessageSquare, href: "/dashboard/audit-logs" },
+      { title: "Task", icon: ListTodo, href: "/dashboard/playground/task" },
+      { title: "Monitor", icon: Crosshair, href: "/dashboard/playground/monitor" },
     ],
   },
   {
@@ -196,11 +190,11 @@ const SequentialAppSidebar = ({ children }) => {
   return (
     <SidebarProvider>
       <Sidebar className="py-2 px-0 bg-sidebar border-r border-sidebar-border w-64">
-        <div className="flex flex-col h-full bg-sidebar justify-between">
+        <div className="flex flex-col h-full bg-sidebar justify-between overflow-hidden">
           {/* Top Header & Navigation */}
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col flex-1 min-h-0 gap-1.5">
             {/* Header: Brand Logo & Organization Dropdown */}
-            <SidebarHeader className="py-2 px-3">
+            <SidebarHeader className="py-2 px-3 shrink-0">
               {/* Organization Dropdown */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -208,10 +202,10 @@ const SequentialAppSidebar = ({ children }) => {
                     type="button"
                     className="
                       group relative cursor-pointer flex w-full items-center gap-2.5
-                      rounded-lg border border-sidebar-border/70
-                      bg-sidebar-accent/50 hover:bg-sidebar-accent/70
+                      rounded-xl border border-sidebar-border/90
+                      bg-card hover:bg-sidebar-accent/70
                       px-2.5 py-2
-                      text-left outline-none
+                      text-left outline-none shadow-[0_1px_2px_rgba(15,23,42,0.03)]
                       transition-all duration-150
                       hover:border-sidebar-border
                       data-[state=open]:bg-sidebar-accent/70
@@ -436,7 +430,7 @@ const SequentialAppSidebar = ({ children }) => {
                                   type="button"
                                   disabled={actioningInviteId === inv.id}
                                   onClick={(e) => handleAcceptInvite(e, inv.id)}
-                                  className=" flex py-1 px-3 items-center justify-center gap-1.5 rounded bg-green-600 cursor-pointer hover:bg-primary/90 text-white text-[11px] font-medium transition-colors disabled:opacity-50 shadow-xs"
+                                  className="flex h-7 flex-1 py-1 px-3 items-center justify-center gap-1.5 rounded-md bg-primary cursor-pointer hover:bg-[#e54b14] text-primary-foreground text-[11px] font-semibold transition-colors disabled:opacity-50 shadow-xs"
                                 >
                                   {actioningInviteId === inv.id ? (
                                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -499,25 +493,25 @@ const SequentialAppSidebar = ({ children }) => {
             </SidebarHeader>
 
             {/* Scrollable Navigation */}
-            <SidebarContent className="overflow-hidden gap-0 px-0">
-              <SimpleBar autoHide={true} className="h-[calc(100vh-270px)] px-3">
+            <SidebarContent className="flex-1 min-h-0 overflow-hidden gap-0 px-0">
+              <SimpleBar autoHide={true} className="h-full px-3">
                 <NavMain sections={sidebarSections} />
               </SimpleBar>
             </SidebarContent>
           </div>
 
-          {/* Bottom Section: Command hint + Balance Card + User Profile Popup */}
-          <SidebarFooter className="p-3 pt-6 flex flex-col gap-2.5">
+          {/* Bottom Section: Balance Card + User Profile Popup */}
+          <SidebarFooter className="p-3 pt-2.5 border-t border-sidebar-border/70 flex flex-col gap-2 shrink-0">
         
             {/* Sleek Mini Credit Card Balance Widget */}
             <Link
               to="/dashboard/billing"
-              className="block p-3 rounded-xl border border-border/80 bg-gradient-to-br from-card via-card to-primary/5 dark:from-zinc-900 dark:via-zinc-900/90 dark:to-primary/10 shadow-2xs hover:border-primary/50 transition-all group relative overflow-hidden"
+              className="block p-3 rounded-xl border border-sidebar-border/90 bg-card/85 hover:bg-card shadow-2xs hover:border-primary/50 transition-all group relative overflow-hidden"
             >
-              <div className="flex items-center justify-between mb-1.5">
+              <div className="flex items-center justify-between mb-1">
                 <div className="flex items-center gap-1.5">
-                  <CreditCard className="h-3.5 w-3.5 " />
-                  <span className="text-xs font-semibold text-foreground/90">Balance</span>
+                  <CreditCard className="h-3.5 w-3.5 text-primary" />
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Balance</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <button
@@ -528,19 +522,19 @@ const SequentialAppSidebar = ({ children }) => {
                       e.stopPropagation();
                       if (refreshProfile) refreshProfile();
                     }}
-                    className="text-muted-foreground hover:text-foreground transition-transform hover:rotate-180 duration-300"
+                    className="p-0.5 rounded text-muted-foreground hover:text-foreground transition-transform hover:rotate-180 duration-300 cursor-pointer"
                   >
                     <RotateCw className="h-3 w-3" />
                   </button>
-                  <ChevronRight className="h-3.5 w-3.5 text-muted-foreground group-hover:text-foreground group-hover:translate-x-0.5 transition-all" />
+                  <ChevronRight className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
                 </div>
               </div>
 
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-lg font-bold font-mono tracking-tight text-foreground">
+                <span className="text-lg font-bold font-mono tabular-nums tracking-tight text-foreground">
                   {balanceDisplay}
                 </span>
-                <span className="text-[10px] font-mono text-muted-foreground font-medium px-1.5 py-0.5 rounded bg-muted/60">
+                <span className="text-[10px] font-mono tabular-nums text-muted-foreground font-medium px-1.5 py-0.5 rounded-md bg-muted/70 border border-border/60">
                   {Math.round(numericBalance * 160).toLocaleString()} cr
                 </span>
               </div>
@@ -720,11 +714,9 @@ const SequentialAppSidebar = ({ children }) => {
         "flex flex-col min-w-0 w-full",
         isPlayground ? "h-screen max-h-screen overflow-hidden" : "min-h-screen overflow-x-hidden"
       )}>
-        {!isPlayground && (
-          <header className="sticky top-0 z-50 flex items-center border-b border-border px-4 sm:px-6 py-2.5 bg-background shrink-0">
-            <SiteHeader />
-          </header>
-        )}
+        <header className="sticky top-0 z-50 flex items-center border-b border-border/80 px-4 sm:px-6 py-2.5 bg-background/85 backdrop-blur-md shrink-0">
+          <SiteHeader />
+        </header>
         <main className={cn(
           "flex-1 bg-background min-w-0 w-full",
           isPlayground ? "p-0 h-full max-h-full overflow-hidden flex flex-col min-h-0" : "p-4 sm:p-6 overflow-x-hidden"

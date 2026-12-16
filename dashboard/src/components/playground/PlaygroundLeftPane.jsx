@@ -14,13 +14,14 @@ import {
     DropdownMenuTrigger,
     DropdownMenuGroup,
 } from '@/components/ui/dropdown-menu'
-import { ExternalLink, ChevronDown, Play, RotateCw, Calendar, Link2, GitFork, Network, Workflow, GitPullRequest, Check, Zap } from 'lucide-react'
+import { ExternalLink, ChevronDown, Play, RotateCw, Calendar, Link2, GitFork, Network, Workflow, GitPullRequest, Check, Zap, Clock } from 'lucide-react'
 
 export default function PlaygroundLeftPane({
     leftWidth,
     state,
     setters,
-    handlers
+    handlers,
+    onOpenHistory,
 }) {
     const {
         activeCategoryMeta,
@@ -75,46 +76,60 @@ export default function PlaygroundLeftPane({
     return (
         <div
             style={{ width: `${leftWidth}%` }}
-            className="w-full lg:w-auto h-full flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-zinc-200 dark:border-zinc-800/80 bg-[#FAF8F5] dark:bg-zinc-950 shrink-0 overflow-y-auto space-y-5 p-5 sm:p-6"
+            className="w-full lg:w-auto h-full flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-border/80 bg-background shrink-0 overflow-y-auto space-y-5 p-5 sm:p-6"
         >
             <div className="space-y-5">
-                {/* Header: API Title, Badge, Docs Button, Subtitle */}
+                {/* Header: API Title, Badge, Docs & History Buttons, Subtitle */}
                 <div className="space-y-1">
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                            <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
+                    <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                            <h1 className="text-xl font-bold tracking-tight text-foreground truncate">
                                 {activeCategoryMeta.label}
                             </h1>
-                            <Badge variant="outline" className="font-mono text-[10px] uppercase text-zinc-500 dark:text-zinc-400 border-zinc-300 dark:border-zinc-800">
+                            <Badge variant="outline" className="font-mono text-[10px] uppercase text-muted-foreground border-border">
                                 {activeCategoryMeta.badge}
                             </Badge>
                         </div>
 
-                        <Link
-                            to="https://docs.sequential.ai"
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-mono font-medium border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/80 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 transition-colors shadow-xs"
-                        >
-                            Docs <ExternalLink className="h-3 w-3 text-zinc-400" />
-                        </Link>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                            {onOpenHistory && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="xs"
+                                    onClick={onOpenHistory}
+                                    className="font-mono uppercase"
+                                >
+                                    <Clock className="h-3 w-3" />
+                                    History
+                                </Button>
+                            )}
+                            <Link
+                                to="https://docs.sequential.ai"
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 px-2.5 h-6 rounded text-[11px] font-mono font-medium border border-border bg-card hover:bg-muted text-foreground/80 transition-colors shadow-2xs"
+                            >
+                                Docs <ExternalLink className="h-3 w-3 text-muted-foreground" />
+                            </Link>
+                        </div>
                     </div>
 
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                    <p className="text-xs text-muted-foreground leading-relaxed">
                         {activeCategoryMeta.subtitle}
                     </p>
                 </div>
 
                 {/* Query Input Card */}
                 <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-200 flex items-center gap-1">
+                    <label className="text-xs font-semibold text-foreground/90 flex items-center gap-1">
                         {normalizedCategory === 'task' && 'Task Query & Spec'}
                         {normalizedCategory === 'monitor' && 'Target Stream / Endpoint'}
                         {normalizedCategory === 'memory' && 'Semantic Memory Query'}
                         <span className="text-red-500 font-bold">*</span>
                     </label>
 
-                    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/70 p-3 shadow-xs focus-within:border-primary/50 dark:focus-within:border-zinc-700 transition-all space-y-3">
+                    <div className="rounded-xl border border-border bg-card p-3 shadow-2xs focus-within:border-primary/50 transition-all space-y-3">
                         <Textarea
                             placeholder={
                                 normalizedCategory === 'task'

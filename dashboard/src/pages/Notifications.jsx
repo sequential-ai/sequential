@@ -6,6 +6,7 @@ import { Skeleton as UiSkeleton } from '@/components/ui/skeleton'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { PageHeader } from '@/components/PageHeader'
 import {
   Bell,
   CheckCheck,
@@ -114,25 +115,20 @@ export default function Notifications() {
     >
       <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-xl md:text-2xl font-bold tracking-tight">Notification Center</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Real-time pipeline lifecycle events, security triggers, and billing updates.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
+      <PageHeader
+        title="Notification Center"
+        description="Real-time pipeline lifecycle events, security triggers, and billing updates."
+        actions={
           <Button
             variant="outline"
-            size="xs"
+            size="sm"
             onClick={handleMarkAllRead}
-            className="rounded h-8 text-xs gap-1"
           >
-            <CheckCheck className="h-3 w-3" /> Mark All as Read
+            <CheckCheck className="h-3.5 w-3.5" />
+            Mark All as Read
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Notifications List */}
       <Card className="rounded-xl border-border bg-card shadow-xs overflow-hidden">

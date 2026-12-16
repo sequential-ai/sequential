@@ -7,35 +7,62 @@ export function NavMain({ sections }) {
   const { pathname, search } = useLocation();
   const currentUrl = pathname + search;
 
+  const isItemActive = (href) => {
+    if (href === "/dashboard") return pathname === "/dashboard";
+    if (href.includes("?")) return currentUrl === href;
+    if (href === "/dashboard/playground/task") {
+      return (
+        pathname === "/dashboard/playground" ||
+        pathname === "/dashboard/playground/task" ||
+        pathname.startsWith("/dashboard/playground/task/") ||
+        pathname === "/dashboard/tasks" ||
+        pathname.startsWith("/dashboard/tasks/")
+      );
+    }
+    if (href === "/dashboard/playground/monitor") {
+      return (
+        pathname === "/dashboard/playground/monitor" ||
+        pathname.startsWith("/dashboard/playground/monitor/") ||
+        pathname === "/dashboard/monitor" ||
+        pathname.startsWith("/dashboard/monitor/")
+      );
+    }
+    return pathname === href || pathname.startsWith(href + "/");
+  };
+
   return (
-    <div className="space-y-4">
+    <nav aria-label="Sidebar Navigation" className="space-y-5 py-1">
       {sections.map((section, idx) => {
         if (section.isSingle) {
           const item = section.item;
           const Icon = item.icon;
-          const isPlaygroundActive = (item.href.startsWith("/dashboard/playground") || item.href === "/dashboard/playground") && pathname.startsWith("/dashboard/playground");
-          const isActive = isPlaygroundActive || (pathname === item.href || (item.href === "/dashboard" && pathname === "/dashboard"));
+          const active = isItemActive(item.href);
 
           return (
-            <div key={item.title || idx} className="space-y-1">
+            <div key={item.title || idx} className="space-y-0.5">
               <Link
                 to={item.href}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2 rounded-lg text-[14px] transition-all group",
-                  isActive
-                    ? "text-foreground bg-black/5 dark:bg-white/5 font-medium shadow-2xs"
-                    : "text-foreground/85 dark:text-zinc-300 font-light hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5"
+                  "relative flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[13px] transition-all duration-150 group",
+                  active
+                    ? "bg-primary/[0.08] text-foreground font-semibold"
+                    : "text-sidebar-foreground/75 font-medium hover:text-sidebar-foreground hover:bg-sidebar-accent/70"
                 )}
               >
+                {active && (
+                  <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-r-full bg-primary" />
+                )}
                 {Icon && (
                   <Icon
                     className={cn(
-                      "h-4 w-4 shrink-0 transition-colors stroke-[1.75]",
-                      isActive ? "text-primary" : "text-foreground/70 dark:text-zinc-400 group-hover:text-foreground"
+                      "h-4 w-4 shrink-0 transition-colors stroke-[1.8]",
+                      active
+                        ? "text-primary"
+                        : "text-sidebar-foreground/60 group-hover:text-sidebar-foreground"
                     )}
                   />
                 )}
-                <span>{item.title}</span>
+                <span className="truncate">{item.title}</span>
               </Link>
             </div>
           );
@@ -44,8 +71,8 @@ export function NavMain({ sections }) {
         return (
           <div key={section.title || idx} className="space-y-1">
             {section.title && (
-              <div className="flex items-center justify-between px-3 py-1">
-                <span className="text-xs font-semibold text-muted-foreground/80">
+              <div className="flex items-center justify-between px-2.5 pb-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/75">
                   {section.title}
                 </span>
                 {section.hasArrow && (
@@ -57,31 +84,29 @@ export function NavMain({ sections }) {
             <div className="space-y-0.5">
               {section.items?.map((item) => {
                 const Icon = item.icon;
-                // Active matching
-                const isPlaygroundActive = (item.href.startsWith("/dashboard/playground") || item.href === "/dashboard/playground") && pathname.startsWith("/dashboard/playground");
-                const isActive =
-                  item.href === "/dashboard"
-                    ? pathname === "/dashboard"
-                    : isPlaygroundActive || (pathname === item.href || (item.href.includes('?') && currentUrl === item.href) || (!item.href.includes('?') && pathname.startsWith(item.href) && item.href !== "/dashboard"));
+                const active = isItemActive(item.href);
 
                 return (
                   <Link
                     key={item.title}
                     to={item.href}
                     className={cn(
-                      "flex items-center gap-3 px-3 py-1.5 rounded-lg text-[14px] transition-all group",
-                      isActive
-                        ? "text-foreground bg-black/5 dark:bg-white/15 font-medium shadow-2xs"
-                        : "text-foreground/85 dark:text-zinc-300 font-light hover:text-foreground hover:bg-black/3 dark:hover:bg-white/10"
+                      "relative flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[13px] transition-all duration-150 group",
+                      active
+                        ? "bg-primary/[0.08] text-foreground font-semibold"
+                        : "text-sidebar-foreground/75 font-medium hover:text-sidebar-foreground hover:bg-sidebar-accent/70"
                     )}
                   >
+                    {active && (
+                      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-r-full bg-primary" />
+                    )}
                     {Icon && (
                       <Icon
                         className={cn(
-                          "h-4 w-4 shrink-0 transition-colors stroke-[1.75]",
-                          isActive
-                            ? "text-foreground dark:text-white"
-                            : "text-foreground/70 dark:text-zinc-400 group-hover:text-foreground"
+                          "h-4 w-4 shrink-0 transition-colors stroke-[1.8]",
+                          active
+                            ? "text-primary"
+                            : "text-sidebar-foreground/60 group-hover:text-sidebar-foreground"
                         )}
                       />
                     )}
@@ -93,7 +118,7 @@ export function NavMain({ sections }) {
           </div>
         );
       })}
-    </div>
+    </nav>
   );
 }
 

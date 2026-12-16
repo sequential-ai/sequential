@@ -4,6 +4,14 @@ import { api } from '@/api/client'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
+import { PageHeader } from '@/components/PageHeader'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import {
   Play,
   Copy,
@@ -11,6 +19,10 @@ import {
   Clock,
   X,
   ChevronRight,
+  MoreHorizontal,
+  ArrowUpRight,
+  RotateCw,
+  ExternalLink,
 } from 'lucide-react'
 
 function formatFrequency(m) {
@@ -100,41 +112,32 @@ export default function MonitorHistory() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] px-4 sm:px-8 py-6 max-w-6xl mx-auto space-y-6">
+    <div className="space-y-6">
       {/* Top Breadcrumb + New Monitor */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 text-lg font-bold tracking-tight">
-            <button
-              type="button"
-              onClick={() => navigate('/dashboard/monitor')}
-              className="text-zinc-900 dark:text-white hover:opacity-80 cursor-pointer"
-            >
-              Monitor
-            </button>
-            <ChevronRight className="h-4 w-4 text-zinc-400" />
-            <span className="text-zinc-500 dark:text-zinc-400 font-semibold">
-              History
-            </span>
-          </div>
-
+      <PageHeader
+        title="Monitor History"
+        breadcrumbs={[
+          { label: 'Monitor', href: '/dashboard/monitor' },
+          { label: 'History' },
+        ]}
+        description="Inspect active streams, scheduled snapshots, and past monitor runs."
+        actions={
           <Button
-            variant="outline"
+            variant="primary"
             size="sm"
-            onClick={() => navigate('/dashboard/monitor')}
-            className="h-8 px-3 text-xs font-mono uppercase tracking-wider gap-1.5 border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 cursor-pointer"
+            onClick={() => navigate('/dashboard/playground/monitor')}
           >
-            <Play className="h-3 w-3" />
+            <Play className="h-3.5 w-3.5 fill-current" />
             New Monitor
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Filters Bar */}
       <div className="flex flex-wrap items-center gap-6 text-xs">
         <div className="flex items-center gap-2">
-          <span className="text-zinc-500 font-medium">Type</span>
-          <div className="inline-flex rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-900 p-0.5">
+          <span className="text-muted-foreground font-medium">Type</span>
+          <div className="inline-flex rounded-lg border border-border bg-muted/50 p-0.5">
             {[
               { id: 'ALL', label: 'All' },
               { id: 'STREAM', label: 'Stream' },
@@ -146,8 +149,8 @@ export default function MonitorHistory() {
                 onClick={() => setTypeFilter(t.id)}
                 className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                   typeFilter === t.id
-                    ? 'bg-white dark:bg-zinc-100 text-zinc-900 shadow-xs font-semibold'
-                    : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
+                    ? 'bg-card text-foreground shadow-2xs font-semibold'
+                    : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 {t.label}
@@ -157,55 +160,55 @@ export default function MonitorHistory() {
         </div>
 
         <div className="flex items-center gap-4">
-          <span className="text-zinc-500 font-medium">Status</span>
-          <label className="inline-flex items-center gap-1.5 cursor-pointer text-zinc-700 dark:text-zinc-300">
+          <span className="text-muted-foreground font-medium">Status</span>
+          <label className="inline-flex items-center gap-1.5 cursor-pointer text-foreground/85">
             <input
               type="checkbox"
               checked={showActive}
               onChange={(e) => setShowActive(e.target.checked)}
-              className="rounded border-zinc-300 dark:border-zinc-700 accent-zinc-900 dark:accent-white"
+              className="rounded border-border accent-primary"
             />
             <span>Active</span>
           </label>
-          <label className="inline-flex items-center gap-1.5 cursor-pointer text-zinc-700 dark:text-zinc-300">
+          <label className="inline-flex items-center gap-1.5 cursor-pointer text-foreground/85">
             <input
               type="checkbox"
               checked={showCancelled}
               onChange={(e) => setShowCancelled(e.target.checked)}
-              className="rounded border-zinc-300 dark:border-zinc-700 accent-zinc-900 dark:accent-white"
+              className="rounded border-border accent-primary"
             />
             <span>Cancelled</span>
           </label>
         </div>
 
-        <label className="inline-flex items-center gap-2 cursor-pointer text-zinc-500">
+        <label className="inline-flex items-center gap-2 cursor-pointer text-muted-foreground">
           <Switch checked={showAllOrg} onCheckedChange={setShowAllOrg} className="scale-90" />
           <span>Show all org monitors</span>
         </label>
       </div>
 
       {/* Monitor History Table */}
-      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-zinc-200 dark:border-zinc-800 flex items-center gap-2">
-          <h2 className="text-sm font-bold text-zinc-900 dark:text-white">
+      <div className="rounded-xl border border-border/80 bg-card shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:shadow-none overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-border/80 flex items-center gap-2">
+          <h2 className="text-sm font-bold text-foreground">
             Monitor History
           </h2>
-          <span className="text-xs font-mono text-zinc-500">({filtered.length})</span>
+          <span className="text-xs font-mono text-muted-foreground">({filtered.length})</span>
         </div>
 
         {loading ? (
-          <div className="p-10 text-center text-xs font-mono text-zinc-500">
+          <div className="p-10 text-center text-xs font-mono text-muted-foreground">
             Loading monitor history...
           </div>
         ) : filtered.length === 0 ? (
-          <div className="p-10 text-center text-xs text-zinc-500">
+          <div className="p-10 text-center text-xs text-muted-foreground">
             No monitors match the selected filters.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-zinc-200 dark:border-zinc-800 text-[11px] font-medium text-zinc-500">
+                <tr className="border-b border-border/80 bg-muted/40 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   <th className="py-3 px-5">Query</th>
                   <th className="py-3 px-4">Type</th>
                   <th className="py-3 px-4">Processor</th>
@@ -213,25 +216,25 @@ export default function MonitorHistory() {
                   <th className="py-3 px-4">Frequency</th>
                   <th className="py-3 px-4">Updates</th>
                   <th className="py-3 px-4">Created</th>
-                  <th className="py-3 px-4 text-right"></th>
+                  <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800/80 text-xs">
+              <tbody className="divide-y divide-border/70 text-xs">
                 {filtered.map((m) => {
                   const isCancelled = m.status === 'DELETED' || m.status === 'PAUSED'
                   return (
                     <tr
                       key={m.id}
                       onClick={() => navigate(`/dashboard/monitor/${m.id}`)}
-                      className="hover:bg-zinc-50 dark:hover:bg-zinc-900/50 transition-colors cursor-pointer"
+                      className="hover:bg-muted/40 transition-colors cursor-pointer"
                     >
-                      <td className="py-3.5 px-5 font-mono font-medium text-zinc-900 dark:text-zinc-100 max-w-md">
+                      <td className="py-3.5 px-5 font-mono font-medium text-foreground max-w-md">
                         <div className="flex items-center gap-2">
                           <span className="truncate">{m.url}</span>
                           <button
                             type="button"
                             onClick={(e) => handleCopy(e, m.id, m.url)}
-                            className="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 shrink-0"
+                            className="text-muted-foreground hover:text-foreground shrink-0"
                             title="Copy URL"
                           >
                             {copiedId === m.id ? (
@@ -286,17 +289,74 @@ export default function MonitorHistory() {
                       <td className="py-3.5 px-4 text-zinc-500 font-mono whitespace-nowrap">
                         {formatRelativeTime(m.createdAt)}
                       </td>
-                      <td className="py-3.5 px-4 text-right">
-                        {!isCancelled && (
-                          <button
+                      <td className="py-3.5 px-4 text-right" onClick={(e) => e.stopPropagation()}>
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <Button
                             type="button"
-                            onClick={(e) => handleCancel(e, m.id)}
-                            title="Cancel Monitor"
-                            className="p-1 text-zinc-400 hover:text-red-500 transition-colors cursor-pointer"
+                            variant="outline"
+                            size="xs"
+                            onClick={() => navigate(`/dashboard/monitor/${m.id}`)}
                           >
-                            <X className="h-4 w-4" />
-                          </button>
-                        )}
+                            Open
+                            <ArrowUpRight className="h-3 w-3" />
+                          </Button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-xs"
+                                title="Monitor actions"
+                              >
+                                <MoreHorizontal className="h-3.5 w-3.5" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-48">
+                              <DropdownMenuItem
+                                onClick={() => navigate(`/dashboard/monitor/${m.id}`)}
+                                className="text-xs cursor-pointer gap-2"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                                View Monitor Detail
+                              </DropdownMenuItem>
+                              {!isCancelled && (
+                                <DropdownMenuItem
+                                  onClick={async () => {
+                                    try {
+                                      await api.triggerMonitor(m.id)
+                                      await fetchMonitors()
+                                    } catch (err) {
+                                      console.error('Failed to trigger monitor:', err)
+                                    }
+                                  }}
+                                  className="text-xs cursor-pointer gap-2"
+                                >
+                                  <RotateCw className="h-3.5 w-3.5" />
+                                  Trigger Run Now
+                                </DropdownMenuItem>
+                              )}
+                              <DropdownMenuItem
+                                onClick={(e) => handleCopy(e, `id-${m.id}`, m.id)}
+                                className="text-xs cursor-pointer gap-2"
+                              >
+                                <Copy className="h-3.5 w-3.5" />
+                                Copy Monitor ID
+                              </DropdownMenuItem>
+                              {!isCancelled && (
+                                <>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem
+                                    onClick={(e) => handleCancel(e, m.id)}
+                                    className="text-xs cursor-pointer gap-2 text-destructive focus:text-destructive"
+                                  >
+                                    <X className="h-3.5 w-3.5" />
+                                    Cancel Monitor
+                                  </DropdownMenuItem>
+                                </>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
                       </td>
                     </tr>
                   )

@@ -4,6 +4,7 @@ import { api } from '@/api/client'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { PageHeader } from '@/components/PageHeader'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -134,49 +135,41 @@ export default function Monitor() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] px-4 sm:px-8 py-6 max-w-5xl mx-auto space-y-10">
+    <div className="space-y-6">
       {/* Top Header Bar */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-white">
-            Monitor
-          </h1>
-          <Badge
+      <PageHeader
+        title="Monitor"
+        badge="V1.MONITORS"
+        description="Real-time query synthesis, live event monitoring, latency metrics & change detection."
+        actions={
+          <Button
             variant="outline"
-            className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800"
+            size="sm"
+            onClick={() => navigate('/dashboard/monitor/history')}
           >
-            V1.MONITORS
-          </Badge>
-        </div>
-
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => navigate('/dashboard/monitor/history')}
-          className="h-8 px-3 text-xs font-mono uppercase tracking-wider gap-1.5 border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 cursor-pointer"
-        >
-          <History className="h-3.5 w-3.5" />
-          History
-        </Button>
-      </div>
+            <History className="h-3.5 w-3.5" />
+            History
+          </Button>
+        }
+      />
 
       {/* Centered Monitor Creation Card */}
-      <div className="max-w-2xl mx-auto pt-4">
+      <div className="max-w-2xl mx-auto pt-2">
         <form
           onSubmit={handleRunMonitor}
-          className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] shadow-sm p-5 sm:p-6 space-y-4"
+          className="rounded-2xl border border-border/80 bg-card shadow-2xs p-5 sm:p-6 space-y-4"
         >
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-zinc-900 dark:text-white">
+                <h2 className="text-base font-bold text-foreground">
                   Monitor
                 </h2>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400">
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-border text-muted-foreground bg-muted/40">
                   V1.MONITORS
                 </span>
               </div>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs text-muted-foreground">
                 Real-time query synthesis, live event monitoring, latency metrics &amp; change detection
               </p>
             </div>
@@ -184,36 +177,36 @@ export default function Monitor() {
               href="http://localhost:5000/"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-mono px-2.5 py-1 rounded-md border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-900 shrink-0"
+              className="inline-flex items-center gap-1 text-[11px] font-mono px-2.5 py-1 rounded-md border border-border text-muted-foreground hover:text-foreground hover:bg-muted/60 shrink-0 transition-colors"
             >
               Docs <ExternalLink className="h-3 w-3" />
             </a>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+            <label className="text-xs font-semibold text-foreground/90">
               Target Stream / Endpoint <span className="text-red-500">*</span>
             </label>
-            <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-950/60 p-3 space-y-3">
+            <div className="rounded-xl border border-border bg-muted/35 p-3 space-y-3">
               <textarea
                 rows={3}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="https://api.example.com/v1/health - Track price, status, or schema changes"
-                className="w-full bg-transparent text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none resize-none font-mono"
+                className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none resize-none font-mono"
               />
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-200/70 dark:border-zinc-800/70">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/70">
                 <div className="flex items-center gap-2">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <button
                         type="button"
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-card border border-border text-foreground hover:bg-muted/60 cursor-pointer transition-colors"
                       >
-                        <Link2 className="h-3.5 w-3.5 text-zinc-400" />
+                        <Link2 className="h-3.5 w-3.5 text-muted-foreground" />
                         <span>{processor === 'AUTO' ? 'Fast' : 'AI Extract'}</span>
-                        <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+                        <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
                       </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="w-48">
@@ -230,11 +223,11 @@ export default function Monitor() {
                     <DropdownMenuTrigger asChild>
                       <button
                         type="button"
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-card border border-border text-foreground hover:bg-muted/60 cursor-pointer transition-colors"
                       >
-                        <Clock className="h-3.5 w-3.5 text-zinc-400" />
+                        <Clock className="h-3.5 w-3.5 text-muted-foreground" />
                         <span>{selectedFreq.label}</span>
-                        <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+                        <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
                       </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="w-44">
@@ -256,8 +249,9 @@ export default function Monitor() {
 
                 <Button
                   type="submit"
+                  variant="primary"
+                  size="sm"
                   disabled={isSubmitting}
-                  className="bg-[#FB631B] hover:bg-[#e55614] text-white font-mono text-xs font-bold uppercase tracking-wider px-4 h-8 rounded-lg gap-1.5 cursor-pointer"
                 >
                   {isSubmitting ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -276,7 +270,7 @@ export default function Monitor() {
               value={webhookUrl}
               onChange={(e) => setWebhookUrl(e.target.value)}
               placeholder="Optional webhook URL (https://...)"
-              className="w-full rounded-lg border border-zinc-200 dark:border-zinc-800 bg-transparent px-3 py-1.5 text-xs font-mono text-zinc-700 dark:text-zinc-300 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400"
+              className="w-full rounded-lg border border-border bg-muted/25 px-3 py-1.5 text-xs font-mono text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/60"
             />
           </div>
 
@@ -292,24 +286,24 @@ export default function Monitor() {
       <div className="max-w-4xl mx-auto space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Activity className="h-4 w-4 text-[#FB631B]" />
-            <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">
+            <Activity className="h-4 w-4 text-primary" />
+            <h3 className="text-sm font-semibold text-foreground">
               Recent Monitors
             </h3>
-            <span className="text-xs font-mono text-zinc-400">
+            <span className="text-xs font-mono text-muted-foreground">
               ({recentMonitors.length})
             </span>
           </div>
           <button
             type="button"
             onClick={() => navigate('/dashboard/monitor/history')}
-            className="text-xs font-mono text-zinc-500 hover:text-zinc-900 dark:hover:text-white flex items-center gap-1 cursor-pointer"
+            className="text-xs font-mono text-muted-foreground hover:text-foreground flex items-center gap-1 cursor-pointer transition-colors"
           >
             View all history <ArrowUpRight className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] overflow-hidden">
+        <div className="rounded-xl border border-border/80 bg-card overflow-hidden shadow-2xs">
           {loadingRecent ? (
             <div className="p-8 text-center text-xs text-zinc-500 font-mono">
               Loading recent monitors...
@@ -319,22 +313,22 @@ export default function Monitor() {
               No monitors yet. Enter any URL above and click <strong>Run Monitor</strong>.
             </div>
           ) : (
-            <div className="divide-y divide-zinc-200 dark:divide-zinc-800/80">
+            <div className="divide-y divide-border/70">
               {recentMonitors.map((m) => (
                 <div
                   key={m.id}
                   onClick={() => navigate(`/dashboard/monitor/${m.id}`)}
-                  className="px-4 py-3 flex items-center justify-between gap-4 hover:bg-zinc-50 dark:hover:bg-zinc-900/60 transition-colors cursor-pointer group"
+                  className="px-4 py-3 flex items-center justify-between gap-4 hover:bg-muted/40 transition-colors cursor-pointer group"
                 >
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                      <span className="text-xs font-mono font-medium text-foreground truncate">
                         {m.url}
                       </span>
                       <button
                         type="button"
                         onClick={(e) => handleCopy(e, m.id, m.url)}
-                        className="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 shrink-0"
+                        className="text-muted-foreground hover:text-foreground shrink-0"
                         title="Copy URL"
                       >
                         {copiedId === m.id ? (

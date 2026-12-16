@@ -30,6 +30,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
+import { PageHeader } from '@/components/PageHeader'
 import { api } from '@/api/client'
 import {
   Users,
@@ -341,45 +342,36 @@ export default function Team() {
       )}
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-border/70">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">Team Members & Permissions</h1>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-primary/10 text-primary border border-primary/20">
-              {org?.name || 'Workspace'}
-            </span>
-          </div>
-          <p className="text-xs text-muted-foreground mt-1">
-            Manage organization members, workspace access, and role-based access control (RBAC).
-          </p>
-        </div>
+      <PageHeader
+        title="Team Members & Permissions"
+        badge={org?.name || 'Workspace'}
+        description="Manage organization members, workspace access, and role-based access control (RBAC)."
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => fetchMembers(false)}
+              disabled={isRefreshing || isLoading}
+              title="Refresh members"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin text-primary' : ''}`} />
+            </Button>
 
-        <div className="flex items-center gap-2.5 shrink-0">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => fetchMembers(false)}
-            disabled={isRefreshing || isLoading}
-            className="rounded h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground border-border/80 cursor-pointer"
-            title="Refresh members"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin text-primary' : ''}`} />
-          </Button>
-
-          <Button
-            onClick={() => {
-              setInviteError('')
-              setIsInviteOpen(true)
-            }}
-            size="sm"
-            className="rounded h-8 px-3.5 text-xs font-semibold text-white shadow-xs cursor-pointer"
-            style={{ background: 'var(--primary)' }}
-          >
-            <UserPlus className="h-3.5 w-3.5 mr-1.5" />
-            Add Member
-          </Button>
-        </div>
-      </div>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                setInviteError('')
+                setIsInviteOpen(true)
+              }}
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              Add Member
+            </Button>
+          </>
+        }
+      />
 
       {/* Search and Filters Bar */}
       {members.length > 0 && (
@@ -506,14 +498,14 @@ export default function Team() {
 
             <div className="pt-2">
               <Button
+                variant="primary"
+                size="sm"
                 onClick={() => {
                   setInviteError('')
                   setIsInviteOpen(true)
                 }}
-                className="rounded h-9 px-5 text-xs font-bold text-white shadow-md cursor-pointer"
-                style={{ background: 'var(--primary)' }}
               >
-                <UserPlus className="h-4 w-4 mr-2" />
+                <UserPlus className="h-3.5 w-3.5" />
                 Invite First Colleague
               </Button>
             </div>
@@ -809,10 +801,9 @@ export default function Team() {
               </Button>
               <Button
                 type="submit"
+                variant="primary"
                 size="sm"
                 disabled={!inviteEmail.trim() || isSubmittingInvite}
-                className="rounded text-xs text-white font-medium shadow-xs cursor-pointer"
-                style={{ background: 'var(--primary)' }}
               >
                 {isSubmittingInvite ? (
                   <>

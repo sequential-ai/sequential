@@ -47,49 +47,48 @@
    SEQUENTIAL AI — DESIGN TOKENS
    ============================================= */
 :root {
-  /* Light Theme */
-  /* Main Content: pure white */
-  --background: #FAF8F5;
-  --foreground: #17140F;
+  /* Light Theme — Crisp Slate & Pure White UI Library Palette */
+  --background: #F8FAFC;
+  --foreground: #09090B;
   --card: #FFFFFF;
-  --card-foreground: #17140F;
+  --card-foreground: #09090B;
   --popover: #FFFFFF;
-  --popover-foreground: #17140F;
-  --primary: #FB631B;
+  --popover-foreground: #09090B;
+  --primary: #F2541B;
   --primary-foreground: #FFFFFF;
-  --secondary: #F4EFE6;
-  --secondary-foreground: #2C281E;
-  --muted: #F2EDE3;
-  --muted-foreground: #7C7665;
-  --accent: #F2EDE3;
-  --accent-foreground: #2C281E;
+  --secondary: #F1F5F9;
+  --secondary-foreground: #0F172A;
+  --muted: #F1F5F9;
+  --muted-foreground: #64748B;
+  --accent: #F1F5F9;
+  --accent-foreground: #0F172A;
   --destructive: #EF4444;
   --destructive-foreground: #FFFFFF;
-  --border: #E8E2D2;
-  --input: #E8E2D2;
+  --border: #E2E8F0;
+  --input: #E2E8F0;
   --ring: #F2541B;
   --radius: 0.5rem;
 
-  /* Sidebar tokens: rich cream #EFE8DB */
-  --sidebar: #fff;
-  --sidebar-foreground: #17140F;
+  /* Sidebar tokens: crisp white with slate hairline */
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #0F172A;
   --sidebar-primary: #F2541B;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #E5DFC9;
-  --sidebar-accent-foreground: #17140F;
-  --sidebar-border: #E5DFC9;
+  --sidebar-accent: #F1F5F9;
+  --sidebar-accent-foreground: #09090B;
+  --sidebar-border: #E2E8F0;
   --sidebar-ring: #F2541B;
 
   /* Sequential brand tokens */
-  --seq-cream: #F6F1E9;
-  --seq-cream-2: #EFE8DB;
-  --seq-peach: #FCEBDD;
-  --seq-ink: #17140F;
-  --seq-ink-soft: #4A4636;
-  --seq-muted: #928C77;
+  --seq-cream: #F8FAFC;
+  --seq-cream-2: #F1F5F9;
+  --seq-peach: #FFF1EB;
+  --seq-ink: #09090B;
+  --seq-ink-soft: #475569;
+  --seq-muted: #64748B;
   --seq-orange: #F2541B;
   --seq-orange-2: #FF7A3D;
-  --seq-orange-soft: rgba(242, 84, 27, 0.12);
+  --seq-orange-soft: rgba(242, 84, 27, 0.1);
   --seq-lime: #CFF23A;
   --seq-lime-ink: #16210A;
   --seq-lime-soft: rgba(207, 242, 58, 0.15);

@@ -44,6 +44,7 @@ import {
   Database,
   ChevronRight,
 } from 'lucide-react'
+import { PageHeader } from '@/components/PageHeader'
 import { ListTodo } from 'lucide-react'
 import { Crosshair } from 'lucide-react'
 
@@ -66,19 +67,13 @@ const playgroundItems = [
     title: "Task API",
     description: "Run agents & execute prompts",
     icon: ListTodo,
-    href: "/dashboard/playground",
+    href: "/dashboard/playground/task",
   },
   {
     title: "Monitor",
     description: "Telemetry & execution logs",
     icon: Crosshair,
-    href: "/dashboard/monitor",
-  },
-  {
-    title: "Memory",
-    description: "Context & vector storage",
-    icon: Database,
-    href: "/dashboard/memory",
+    href: "/dashboard/playground/monitor",
   },
 ];
 
@@ -212,47 +207,38 @@ export default function Overview() {
     >
       <div className="w-full max-w-full min-w-0 space-y-4">
       {/* Compact Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground flex items-center gap-2">
-            Hello, {firstName} <span className="animate-pulse">👋</span>
-          </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Here is today's snapshot of task executions, credit spend, and agent operations.
-          </p>
-        </div>
+      <PageHeader
+        title={`Hello, ${firstName} 👋`}
+        description="Here is today's snapshot of task executions, credit spend, and agent operations."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={handleCopyInstall}
+              className="h-8 px-2.5 rounded-lg border border-border/80 bg-card hover:bg-muted/50 text-muted-foreground hover:text-foreground text-[11px] font-mono flex items-center gap-1.5 transition-colors cursor-pointer"
+              title="Copy SDK Install Command"
+            >
+              <Terminal className="h-3 w-3 text-primary" />
+              <span>npm i @sequential-ai/sdk</span>
+              {copiedInstall ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3 opacity-60" />}
+            </button>
 
-        {/* Quick Actions & CTAs */}
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* SDK Quick Copy */}
-          <button
-            type="button"
-            onClick={handleCopyInstall}
-            className="h-8 px-2.5 rounded border border-border/80 bg-card hover:bg-muted/50 text-muted-foreground hover:text-foreground text-[11px] font-mono flex items-center gap-1.5 transition-colors cursor-pointer"
-            title="Copy SDK Install Command"
-          >
-            <Terminal className="h-3 w-3 text-primary" />
-            <span>npm i @sequential-ai/sdk</span>
-            {copiedInstall ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3 opacity-60" />}
-          </button>
-
-          {/* Primary CTA */}
-          <Button
-            size="sm"
-            onClick={() => setIsNewTaskOpen(true)}
-            className="rounded h-8 px-3.5 text-xs font-bold text-white shadow-xs cursor-pointer flex items-center gap-1.5 font-mono"
-            style={{ background: 'var(--primary, #F2541B)' }}
-          >
-
-            New Task
-          </Button>
-        </div>
-      </div>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setIsNewTaskOpen(true)}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              New Task
+            </Button>
+          </>
+        }
+      />
 
       {/* 4 Compact Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {/* Metric 1: Synthesis Tasks */}
-        <Card className="rounded-xl border border-border/80 bg-card p-3.5 shadow-2xs space-y-2">
+        <Card className="p-4 gap-2.5 hover:border-border transition-all">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-muted-foreground">Synthesis Tasks</span>
             <Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-[10px] font-bold px-1.5 py-0">
@@ -261,8 +247,8 @@ export default function Overview() {
           </div>
 
           <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl font-extrabold text-foreground tracking-tight">128</span>
-            <span className="text-[11px] text-muted-foreground font-mono">/ 160 tasks</span>
+            <span className="text-2xl font-extrabold text-foreground tracking-tight tabular-nums">128</span>
+            <span className="text-[11px] text-muted-foreground font-mono tabular-nums">/ 160 tasks</span>
           </div>
 
           <BarcodeIndicator total={20} filled={16} color="bg-primary" />
@@ -274,7 +260,7 @@ export default function Overview() {
         </Card>
 
         {/* Metric 2: Parallel Workers */}
-        <Card className="rounded-xl border border-border/80 bg-card p-3.5 shadow-2xs space-y-2">
+        <Card className="p-4 gap-2.5 hover:border-border transition-all">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-muted-foreground">Parallel Workers</span>
             <Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-[10px] font-bold px-1.5 py-0">
@@ -283,8 +269,8 @@ export default function Overview() {
           </div>
 
           <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl font-extrabold text-foreground tracking-tight">67</span>
-            <span className="text-[11px] text-muted-foreground font-mono">/ 90 nodes</span>
+            <span className="text-2xl font-extrabold text-foreground tracking-tight tabular-nums">67</span>
+            <span className="text-[11px] text-muted-foreground font-mono tabular-nums">/ 90 nodes</span>
           </div>
 
           <BarcodeIndicator total={20} filled={15} color="bg-orange-400 dark:bg-orange-500" />
@@ -296,7 +282,7 @@ export default function Overview() {
         </Card>
 
         {/* Metric 3: Active Workflows */}
-        <Card className="rounded-xl border border-border/80 bg-card p-3.5 shadow-2xs space-y-2">
+        <Card className="p-4 gap-2.5 hover:border-border transition-all">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-muted-foreground">Active Workflows</span>
             <Badge variant="outline" className="bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20 text-[10px] font-bold px-1.5 py-0">
@@ -305,8 +291,8 @@ export default function Overview() {
           </div>
 
           <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl font-extrabold text-foreground tracking-tight">21</span>
-            <span className="text-[11px] text-muted-foreground font-mono">/ 30 active</span>
+            <span className="text-2xl font-extrabold text-foreground tracking-tight tabular-nums">21</span>
+            <span className="text-[11px] text-muted-foreground font-mono tabular-nums">/ 30 active</span>
           </div>
 
           <BarcodeIndicator total={20} filled={14} color="bg-rose-400/90 dark:bg-rose-500/90" />
@@ -318,7 +304,7 @@ export default function Overview() {
         </Card>
 
         {/* Metric 4: API Latency & Health */}
-        <Card className="rounded-xl border border-border/80 bg-card p-3.5 shadow-2xs space-y-2">
+        <Card className="p-4 gap-2.5 hover:border-border transition-all">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-muted-foreground">Pipeline Health</span>
             <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
@@ -328,7 +314,7 @@ export default function Overview() {
           </div>
 
           <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl font-extrabold text-foreground tracking-tight">1.18s</span>
+            <span className="text-2xl font-extrabold text-foreground tracking-tight tabular-nums">1.18s</span>
             <span className="text-[11px] text-muted-foreground font-mono">avg latency</span>
           </div>
 
@@ -468,10 +454,10 @@ export default function Overview() {
               />
               <Button
                 type="submit"
+                variant="primary"
                 size="sm"
                 disabled={!quickPrompt.trim() || isExecutingQuick}
-                className="rounded h-8 px-3 text-xs font-bold text-white shadow-xs flex items-center gap-1 font-mono shrink-0"
-                style={{ background: 'var(--primary, #F2541B)' }}
+                className="shrink-0"
               >
                 {isExecutingQuick ? (
                   <RotateCw className="h-3 w-3 animate-spin" />
@@ -712,10 +698,9 @@ export default function Overview() {
               </Button>
               <Button
                 type="submit"
+                variant="primary"
                 size="sm"
                 disabled={isCreating || !newPrompt.trim()}
-                className="rounded text-xs font-bold text-white shadow-xs flex items-center gap-1.5 font-mono"
-                style={{ background: 'var(--primary, #F2541B)' }}
               >
                 {isCreating ? (
                   <>

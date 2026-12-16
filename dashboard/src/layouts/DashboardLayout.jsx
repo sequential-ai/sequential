@@ -49,20 +49,29 @@ export default function DashboardLayout() {
     return <Navigate to="/onboard" replace />
   }
 
+  if (isPlayground) {
+    return (
+      <SequentialAppSidebar>
+        {isSyncing ? (
+          <DashboardLayoutFallback />
+        ) : (
+          <div className="w-full min-w-0 h-full flex-1 flex flex-col min-h-0">
+            <Outlet />
+          </div>
+        )}
+      </SequentialAppSidebar>
+    )
+  }
+
   return (
     <SequentialAppSidebar>
       <Skeleton
         name="dashboard-layout"
         loading={isSyncing}
         fallback={<DashboardLayoutFallback />}
-        className={cn("w-full min-w-0", isPlayground && "h-full flex-1 flex flex-col")}
+        className="w-full min-w-0"
       >
-        <div className={cn(
-          "w-full min-w-0", 
-          isPlayground 
-            ? "h-full flex-1 flex flex-col min-h-0" 
-            : "max-w-6xl mx-auto space-y-6 animate-fade-in"
-        )}>
+        <div className="w-full min-w-0 max-w-6xl mx-auto space-y-6 animate-fade-in">
           {flashNotice && (
             <div className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 text-xs shadow-xs animate-in fade-in slide-in-from-top-2 duration-300 ${
               flashNotice.type === 'error'

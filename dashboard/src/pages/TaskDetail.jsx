@@ -1,78 +1,180 @@
 import React, { useState, useEffect, useCallback } from 'react'
-import { useParams, Link, useNavigate } from 'react-router-dom'
-import { Skeleton } from 'boneyard-js/react'
+import { useParams, useNavigate } from 'react-router-dom'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import ReactJsonModule from 'react-json-view'
 import { useAuth } from '@/context/AuthContext'
+import { useTheme } from '@/context/ThemeContext'
 import { api } from '@/api/client'
 import { useTaskStream } from '@/hooks/useTaskStream'
 import TaskExecutionProgress, { SourceFavicon } from '@/components/tasks/TaskExecutionProgress'
-import { Skeleton as UiSkeleton } from '@/components/ui/skeleton'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { PageHeader } from '@/components/PageHeader'
+import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { StatusBadge } from '@/components/StatusBadge'
-import { Separator } from '@/components/ui/separator'
 import {
   ChevronLeft,
-  Clock,
-  Coins,
-  Cpu,
-  Layers,
-  ExternalLink,
   Copy,
   Check,
+  Play,
+  History,
   RotateCcw,
-  FileText,
-  GitBranch,
-  Terminal,
-  Code2,
-  CheckCircle2,
-  AlertCircle,
+  ExternalLink,
   Loader2,
   XCircle,
+  AlertCircle,
+  FileText,
+  ShieldCheck,
+  GitBranch,
+  Code2,
 } from 'lucide-react'
 
-function TaskDetailFallback() {
+const ReactJson = ReactJsonModule.default || ReactJsonModule
+
+function BasisSection({ basis = [], sources = [] }) {
+  const [expanded, setExpanded] = useState(true)
+
+  const allCitations = basis.flatMap((b) => b.citations || [])
+  const mergedSources = allCitations.length > 0 ? allCitations : sources
+  const uniqueCitations = []
+  const seenUrls = new Set()
+  for (const c of mergedSources) {
+    if (c?.url && !seenUrls.has(c.url)) {
+      seenUrls.add(c.url)
+      uniqueCitations.push(c)
+    }
+  }
+
+  const primary = basis[0]
+  const confidence = primary?.confidence ?? (uniqueCitations.length > 0 ? 0.9 : null)
+  const confidenceLabel =
+    confidence == null
+      ? null
+      : confidence >= 0.75
+        ? 'High confidence'
+        : confidence >= 0.45
+          ? 'Medium confidence'
+          : 'Low confidence'
+  const confidenceColor =
+    confidence >= 0.75
+      ? 'text-emerald-500'
+      : confidence >= 0.45
+        ? 'text-amber-500'
+        : 'text-rose-500'
+  const dotColor =
+    confidence >= 0.75
+      ? 'bg-emerald-500'
+      : confidence >= 0.45
+        ? 'bg-amber-500'
+        : 'bg-rose-500'
+
+  if ((!basis || basis.length === 0) && uniqueCitations.length === 0) {
+    return (
+      <div className="rounded-xl border border-border/80 bg-card p-8 text-center text-xs text-muted-foreground">
+        No basis or citations recorded for this task.
+      </div>
+    )
+  }
+
   return (
-    <div className="w-full space-y-5 p-1">
-      <div className="flex items-center gap-2">
-        <UiSkeleton className="h-4 w-28 rounded" />
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-muted-foreground">
+          Basis &amp; Citations
+        </span>
+        {confidenceLabel && (
+          <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${confidenceColor}`}>
+            <span className={`w-2 h-2 rounded-full ${dotColor}`} />
+            {confidenceLabel}
+          </span>
+        )}
       </div>
-      <div className="p-6 rounded-2xl border border-border/80 bg-card space-y-4">
-        <div className="flex justify-between items-start">
-          <div className="space-y-2">
-            <UiSkeleton className="h-6 w-36 rounded" />
-            <UiSkeleton className="h-4 w-96 rounded" />
-          </div>
-          <UiSkeleton className="h-6 w-24 rounded-full" />
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-border/50">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="space-y-1">
-              <UiSkeleton className="h-3 w-16 rounded" />
-              <UiSkeleton className="h-5 w-24 rounded" />
+
+      <div className="rounded-xl border border-border/80 bg-card p-5 space-y-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:shadow-none">
+        {basis.map((b, bi) =>
+          b.reasoning ? (
+            <p key={bi} className="text-xs sm:text-[13px] text-foreground/85 leading-relaxed">
+              {b.reasoning}
+            </p>
+          ) : null
+        )}
+
+        {uniqueCitations.length > 0 && (
+          <div className="space-y-2.5 pt-1">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="flex items-center -space-x-2">
+                  {uniqueCitations.slice(0, 8).map((cite, idx) => (
+                    <a
+                      key={idx}
+                      href={cite.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={cite.title || cite.url}
+                      className="ring-2 ring-card rounded-full hover:z-10 transition-transform hover:scale-110"
+                    >
+                      <SourceFavicon url={cite.url} domain={cite.domain} className="w-5 h-5" />
+                    </a>
+                  ))}
+                </div>
+                <span className="text-xs font-mono text-muted-foreground">
+                  {uniqueCitations.length} verified source{uniqueCitations.length === 1 ? '' : 's'}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setExpanded((v) => !v)}
+                className="text-xs font-mono text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                {expanded ? 'Hide sources' : 'Show sources'}
+              </button>
             </div>
-          ))}
-        </div>
+
+            {expanded && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1">
+                {uniqueCitations.map((c, i) => (
+                  <a
+                    key={c.url || i}
+                    href={c.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="p-2.5 rounded-lg border border-border/80 bg-muted/25 hover:bg-muted/50 transition-colors flex items-center justify-between gap-2 group text-xs"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <SourceFavicon url={c.url} domain={c.domain} className="w-4 h-4 shrink-0" />
+                      <div className="min-w-0">
+                        <p className="font-medium text-foreground truncate group-hover:text-primary transition-colors text-[11px]">
+                          {c.title || c.url}
+                        </p>
+                        <span className="text-[10px] text-muted-foreground font-mono truncate block">
+                          {c.domain || c.url}
+                        </span>
+                      </div>
+                    </div>
+                    <ExternalLink className="h-3 w-3 text-muted-foreground shrink-0 group-hover:text-primary" />
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
-      <UiSkeleton className="h-10 w-80 rounded-lg" />
-      <UiSkeleton className="h-80 w-full rounded-2xl" />
     </div>
   )
 }
 
 export default function TaskDetail() {
   const { isSyncing } = useAuth()
+  const { theme } = useTheme()
   const { id } = useParams()
   const navigate = useNavigate()
 
   const [task, setTask] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-  const [activeTab, setActiveTab] = useState('report')
-  const [copiedReport, setCopiedReport] = useState(false)
+  const [error, setError] = useState('')
+  const [activeTab, setActiveTab] = useState('markdown') // 'markdown' | 'basis' | 'trace' | 'json'
+  const [copiedKey, setCopiedKey] = useState(null)
 
   const fetchTask = useCallback(async () => {
     if (!id) return
@@ -85,9 +187,8 @@ export default function TaskDetail() {
           setActiveTab('trace')
         }
       }
-      setError(null)
+      setError('')
     } catch (err) {
-      console.error('Failed to load task:', err)
       setError(err.response?.data?.error || 'Failed to load task details')
     } finally {
       setLoading(false)
@@ -105,316 +206,443 @@ export default function TaskDetail() {
     enabled: !isSyncing && Boolean(id),
     onComplete: () => {
       fetchTask()
-      setActiveTab('report')
+      setActiveTab('markdown')
     },
   })
 
-  const status = task?.status || task?.run?.status || (streamState.status === 'completed' ? 'COMPLETED' : streamState.status === 'failed' ? 'FAILED' : 'RUNNING')
+  const handleCopy = (key, text) => {
+    navigator.clipboard.writeText(text)
+    setCopiedKey(key)
+    setTimeout(() => setCopiedKey(null), 1500)
+  }
+
+  if (loading || isSyncing) {
+    return (
+      <div className="min-h-[calc(100vh-8rem)] flex items-center justify-center text-xs font-mono text-muted-foreground">
+        Loading task {id}...
+      </div>
+    )
+  }
+
+  if (!task && error) {
+    return (
+      <div className="space-y-4">
+        <button
+          type="button"
+          onClick={() => navigate('/dashboard/tasks/history')}
+          className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+        >
+          <ChevronLeft className="h-4 w-4" /> Back to history
+        </button>
+        <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-5 text-xs text-destructive flex items-center gap-2.5">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      </div>
+    )
+  }
+
+  const run = task?.run
+  const output = task?.output
+  const status = String(
+    task?.status ||
+      run?.status ||
+      (streamState.status === 'completed'
+        ? 'COMPLETED'
+        : streamState.status === 'failed'
+          ? 'FAILED'
+          : 'RUNNING')
+  ).toUpperCase()
   const isTerminal = ['COMPLETED', 'FAILED', 'CANCELED'].includes(status)
   const isRunning = !isTerminal
   const isFailed = status === 'FAILED' || status === 'CANCELED' || streamState.status === 'failed'
-  const failedError = task?.error || task?.run?.error || streamState.error || 'Task execution failed.'
+  const failedError = task?.error || run?.error || streamState.error || 'Task execution failed.'
 
   const queryText = task?.query || streamState.mainQuery || `Task ${id}`
-  const modeLabel = task?.mode || streamState.mode || 'STANDARD'
-  const reportContent = task?.output?.content || ''
-  const sources = (task?.sources && task.sources.length > 0) ? task.sources : streamState.sources
+  const modeLabel = String(run?.mode ?? task?.mode ?? streamState.mode ?? 'STANDARD').toUpperCase()
+  const reportContent = output?.content || (typeof output === 'string' ? output : '')
+  const basis = output?.basis || task?.basis || []
+  const sources = (task?.sources && task.sources.length > 0) ? task.sources : (streamState.sources || [])
 
-  const durationMs = task?.usage?.duration_ms ?? streamState.durationMs
-  const durationLabel = durationMs != null ? `${(durationMs / 1000).toFixed(2)}s` : (isRunning ? 'Running...' : '—')
-  const totalTokens = task?.usage?.tokens?.total ?? streamState.metrics?.tokens ?? 0
-  const totalCost = task?.usage?.cost ?? streamState.metrics?.cost ?? 0
+  const durationMs =
+    run?.execution?.executionTimeMs ??
+    run?.usage?.duration_ms ??
+    task?.usage?.duration_ms ??
+    streamState.durationMs
+  const durationLabel = durationMs != null ? `${(Number(durationMs) / 1000).toFixed(2)}s` : (isRunning ? 'Running...' : '—')
+  const totalTokens =
+    run?.execution?.tokensUsed ??
+    run?.usage?.tokens?.total ??
+    task?.usage?.tokens?.total ??
+    streamState.metrics?.tokens ??
+    0
+  const totalCost =
+    run?.execution?.costTotal ??
+    run?.usage?.cost ??
+    task?.usage?.cost ??
+    streamState.metrics?.cost ??
+    0
+  const createdAt = run?.created_at || task?.createdAt
 
-  const handleCopyReport = () => {
-    navigator.clipboard.writeText(reportContent || JSON.stringify(task, null, 2))
-    setCopiedReport(true)
-    setTimeout(() => setCopiedReport(false), 2000)
-  }
+  const tabs = [
+    { id: 'markdown', label: 'Markdown', icon: FileText },
+    { id: 'basis', label: `Basis (${basis.length || sources.length})`, icon: ShieldCheck },
+    { id: 'trace', label: `Trace (${streamState.events?.length || 0})`, icon: GitBranch },
+    { id: 'json', label: 'JSON', icon: Code2 },
+  ]
 
   return (
-    <Skeleton
-      name="task-detail-page"
-      loading={isSyncing || loading}
-      fallback={<TaskDetailFallback />}
-      className="w-full min-w-0"
-    >
-      {error && !task ? (
-        <div className="space-y-4">
-          <Button asChild variant="ghost" size="xs" className="rounded-md -ml-2 text-xs text-muted-foreground hover:text-foreground">
-            <Link to="/dashboard/tasks">
-              <ChevronLeft className="h-3.5 w-3.5 mr-1" /> Back to Tasks
-            </Link>
-          </Button>
-          <Card className="rounded-xl border-rose-500/30 bg-rose-500/5">
-            <CardContent className="p-6 flex items-center gap-3 text-sm text-rose-500">
-              <AlertCircle className="h-5 w-5 shrink-0" />
-              <span>{error}</span>
-            </CardContent>
-          </Card>
-        </div>
-      ) : (
-        <div className="space-y-5">
-          {/* Header with Breadcrumb & Actions */}
-          <div className="space-y-3">
-            <Button asChild variant="ghost" size="xs" className="rounded-md -ml-2 text-xs text-muted-foreground hover:text-foreground">
-              <Link to="/dashboard/tasks">
-                <ChevronLeft className="h-3.5 w-3.5 mr-1" /> Back to Tasks
-              </Link>
+    <div className="space-y-6">
+      <PageHeader
+        title="Task Detail"
+        breadcrumbs={[
+          { label: 'Task', href: '/dashboard/playground/task' },
+          { label: 'History', href: '/dashboard/tasks/history' },
+          { label: id },
+        ]}
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate('/dashboard/tasks/history')}
+            >
+              <History className="h-3.5 w-3.5" />
+              History
             </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => navigate('/dashboard/playground/task')}
+            >
+              <Play className="h-3.5 w-3.5 fill-current" />
+              New Task
+            </Button>
+          </>
+        }
+      />
 
-            <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-mono text-[11px] px-2 py-0.5 rounded-md bg-muted text-muted-foreground border border-border">
-                    {id}
-                  </span>
-                  <StatusBadge status={status} />
-                  <Badge variant="outline" className="text-[10px] font-normal capitalize">
-                    {String(modeLabel).toLowerCase()} Research
-                  </Badge>
-                </div>
-                <h1 className="text-lg md:text-xl font-bold tracking-tight text-foreground">
-                  {queryText}
-                </h1>
-              </div>
+      {/* Back Link */}
+      <div>
+        <button
+          type="button"
+          onClick={() => navigate('/dashboard/tasks/history')}
+          className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+        >
+          <ChevronLeft className="h-3.5 w-3.5" />
+          Back to history
+        </button>
+      </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                <Button
-                  variant="outline"
-                  size="xs"
-                  onClick={handleCopyReport}
-                  disabled={!reportContent}
-                  className="rounded text-xs h-8 gap-1.5 cursor-pointer"
-                >
-                  {copiedReport ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
-                  {copiedReport ? 'Copied' : 'Copy Report'}
-                </Button>
-                <Button
-                  size="xs"
-                  onClick={() => navigate(`/dashboard/playground/task/${id}`)}
-                  className="rounded text-xs h-8 font-semibold text-white cursor-pointer shadow-xs"
-                  style={{ background: 'var(--seq-btn-grad)' }}
-                >
-                  <RotateCcw className="h-3 w-3 mr-1" /> Open in Playground
-                </Button>
-              </div>
-            </div>
-          </div>
-
-          {/* Telemetry Summary Bar */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-xl bg-card border border-border shadow-xs">
-            <div className="space-y-0.5">
-              <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-                <Clock className="h-3 w-3 text-primary" /> Total Latency
-              </span>
-              <p className="text-base font-bold font-mono">{durationLabel}</p>
-            </div>
-
-            <div className="space-y-0.5">
-              <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-                <Coins className="h-3 w-3 text-amber-400" /> Total Cost
-              </span>
-              <p className="text-base font-bold font-mono text-emerald-400">${Number(totalCost).toFixed(4)}</p>
-            </div>
-
-            <div className="space-y-0.5">
-              <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-                <Cpu className="h-3 w-3 text-violet-400" /> Token Volume
-              </span>
-              <p className="text-base font-bold font-mono">{Number(totalTokens).toLocaleString()}</p>
-            </div>
-
-            <div className="space-y-0.5">
-              <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-                <Layers className="h-3 w-3 text-fuchsia-400" /> Sources & Facts
-              </span>
-              <p className="text-base font-bold font-mono">
-                {sources.length} src • {Math.max(streamState.facts?.length || 0, streamState.metrics?.factsFound || 0, task?.evidence?.length || 0)} facts
-              </p>
-            </div>
-          </div>
-
-          {/* Main Tabs */}
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="rounded-lg bg-muted/40 p-0.5 mb-4 h-8">
-              <TabsTrigger value="report" className="rounded-md text-xs h-7">
-                Synthesized Report
-              </TabsTrigger>
-              <TabsTrigger value="trace" className="rounded-md text-xs h-7 gap-1.5">
-                Live Progress & Trace
-                {isRunning && <Loader2 className="h-3 w-3 animate-spin text-primary" />}
-              </TabsTrigger>
-              <TabsTrigger value="logs" className="rounded-md text-xs h-7">
-                Pipeline Logs ({streamState.events?.length || 0})
-              </TabsTrigger>
-              <TabsTrigger value="raw" className="rounded-md text-xs h-7">
-                JSON Output
-              </TabsTrigger>
-            </TabsList>
-
-            {/* Tab 1: Synthesized Report */}
-            <TabsContent value="report" className="space-y-4">
-              {isRunning ? (
-                <TaskExecutionProgress
-                  streamState={streamState}
-                  isRunning={true}
-                  fallbackQuery={queryText}
-                />
-              ) : isFailed && !reportContent ? (
-                <Card className="rounded-xl border-rose-500/40 bg-rose-500/[0.04] dark:bg-rose-950/20 shadow-xs">
-                  <CardContent className="p-5 space-y-4">
-                    <div className="flex items-start gap-3">
-                      <div className="p-2 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-500 shrink-0">
-                        <XCircle className="h-5 w-5" />
-                      </div>
-                      <div className="space-y-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <h3 className="text-sm font-bold text-foreground">Task Execution Failed</h3>
-                          <Badge variant="outline" className="text-[10px] font-mono border-rose-500/40 text-rose-500 bg-rose-500/10">
-                            {status}
-                          </Badge>
-                        </div>
-                        <p className="text-xs text-muted-foreground font-mono break-words">
-                          {failedError}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        onClick={() => setActiveTab('trace')}
-                        className="rounded text-xs h-8 font-mono cursor-pointer"
-                      >
-                        Inspect Failure in Trace
-                      </Button>
-                      <Button
-                        size="xs"
-                        onClick={() => navigate(`/dashboard/playground/task/${id}`)}
-                        className="rounded text-xs h-8 font-mono cursor-pointer"
-                      >
-                        <RotateCcw className="h-3 w-3 mr-1" /> Open in Playground
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
+      {/* Summary Card (MonitorDetail style) */}
+      <div className="rounded-xl border border-border/80 bg-card p-5 sm:p-6 space-y-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:shadow-none">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-sm font-mono font-bold text-foreground">
+              {id}
+            </span>
+            <button
+              type="button"
+              onClick={() => handleCopy('id', id)}
+              className="text-muted-foreground hover:text-foreground cursor-pointer"
+              title="Copy Task ID"
+            >
+              {copiedKey === 'id' ? (
+                <Check className="h-3.5 w-3.5 text-emerald-500" />
               ) : (
-                <Card className="rounded-xl border-border bg-card shadow-xs">
-                  <CardContent className="p-5 prose dark:prose-invert prose-sm max-w-none leading-relaxed">
-                    {reportContent ? (
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                        {reportContent}
-                      </ReactMarkdown>
-                    ) : (
-                      <p className="text-xs text-muted-foreground font-mono">
-                        No synthesized output available for this task.
-                      </p>
-                    )}
-
-                    {sources.length > 0 && (
-                      <>
-                        <Separator className="my-5" />
-                        <div className="space-y-2 not-prose">
-                          <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                            Verified Citations ({sources.length})
-                          </h4>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                            {sources.map((c, i) => (
-                              <a
-                                key={c.url || i}
-                                href={c.url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="p-2.5 rounded-lg border border-border bg-muted/20 hover:bg-muted/40 transition-colors flex items-center justify-between group text-xs"
-                              >
-                                <div className="flex items-center gap-2.5 min-w-0 mr-2">
-                                  <SourceFavicon url={c.url} domain={c.domain} className="w-4 h-4" />
-                                  <div className="space-y-0.5 min-w-0">
-                                    <p className="font-medium text-foreground truncate group-hover:text-primary transition-colors text-[11px]">
-                                      {c.title || c.url}
-                                    </p>
-                                    <span className="text-[10px] text-muted-foreground font-mono truncate block">
-                                      {c.domain || c.url}
-                                    </span>
-                                  </div>
-                                </div>
-                                <ExternalLink className="h-3 w-3 text-muted-foreground shrink-0 group-hover:text-primary" />
-                              </a>
-                            ))}
-                          </div>
-                        </div>
-                      </>
-                    )}
-                  </CardContent>
-                </Card>
+                <Copy className="h-3.5 w-3.5" />
               )}
-            </TabsContent>
+            </button>
+            <Badge variant="outline" className="text-[10px] font-mono uppercase">
+              {modeLabel}
+            </Badge>
+            <StatusBadge status={status} />
+          </div>
 
-            {/* Tab 2: Live Progress & Trace */}
-            <TabsContent value="trace" className="space-y-3">
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={() => handleCopy('report', reportContent || JSON.stringify(task, null, 2))}
+            >
+              {copiedKey === 'report' ? (
+                <Check className="h-3 w-3 text-emerald-500" />
+              ) : (
+                <Copy className="h-3 w-3" />
+              )}
+              {copiedKey === 'report' ? 'Copied' : 'Copy Output'}
+            </Button>
+            <Button
+              variant="primary"
+              size="xs"
+              onClick={() => navigate(`/dashboard/playground/task/${id}`)}
+            >
+              <RotateCcw className="h-3 w-3" />
+              Open in Playground
+            </Button>
+          </div>
+        </div>
+
+        {/* Query Prompt */}
+        <div className="text-sm font-medium text-foreground leading-relaxed">
+          {queryText}
+        </div>
+
+        {/* Metadata Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-3 border-t border-border/80 text-xs">
+          <div className="space-y-1">
+            <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+              Latency
+            </div>
+            <div className="font-mono font-semibold text-foreground tabular-nums">
+              {durationLabel}
+            </div>
+          </div>
+          <div className="space-y-1">
+            <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+              Tokens
+            </div>
+            <div className="font-mono font-semibold text-foreground tabular-nums">
+              {Number(totalTokens).toLocaleString()}
+            </div>
+          </div>
+          <div className="space-y-1">
+            <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+              Cost
+            </div>
+            <div className="font-mono font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
+              ${Number(totalCost).toFixed(4)}
+            </div>
+          </div>
+          <div className="space-y-1">
+            <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+              Created
+            </div>
+            <div className="font-mono font-medium text-foreground">
+              {createdAt ? new Date(createdAt).toLocaleString() : '—'}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* View Switcher Tabs */}
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/80 pb-3">
+          <div className="inline-flex rounded-lg border border-border bg-muted/50 p-0.5">
+            {tabs.map((tab) => {
+              const Icon = tab.icon
+              const active = activeTab === tab.id
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-card text-foreground shadow-2xs font-semibold'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <Icon className={`h-3.5 w-3.5 ${active ? 'text-primary' : ''}`} />
+                  <span>{tab.label}</span>
+                  {tab.id === 'trace' && isRunning && (
+                    <Loader2 className="h-3 w-3 animate-spin text-primary" />
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* 1. Markdown Output View */}
+        {activeTab === 'markdown' && (
+          <div className="space-y-5">
+            {isRunning && !reportContent ? (
               <TaskExecutionProgress
                 streamState={streamState}
-                isRunning={isRunning}
-                isFailed={isFailed}
-                errorMessage={failedError}
+                isRunning={true}
                 fallbackQuery={queryText}
               />
-            </TabsContent>
-
-            {/* Tab 3: Pipeline Logs */}
-            <TabsContent value="logs">
-              <Card className="rounded-xl border-border bg-card shadow-xs">
-                <CardHeader className="flex flex-row items-center justify-between py-3 px-4">
-                  <div>
-                    <CardTitle className="text-sm font-bold">Live Execution Stream</CardTitle>
-                    <CardDescription className="text-xs">Server-sent events emitted during pipeline lifecycle</CardDescription>
+            ) : isFailed && !reportContent ? (
+              <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-5 space-y-3">
+                <div className="flex items-start gap-3">
+                  <XCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <h3 className="text-sm font-bold text-foreground">Task Execution Failed</h3>
+                    <p className="text-xs font-mono text-muted-foreground break-words">
+                      {failedError}
+                    </p>
                   </div>
-                  <Badge variant="outline" className="text-emerald-400 border-emerald-500/30 text-[10px] font-mono">
-                    {isRunning ? (
-                      <>
-                        <Loader2 className="h-2.5 w-2.5 mr-1 animate-spin" /> Streaming
-                      </>
-                    ) : (
-                      <>
-                        <CheckCircle2 className="h-2.5 w-2.5 mr-1" /> Closed ({durationLabel})
-                      </>
-                    )}
-                  </Badge>
-                </CardHeader>
-                <CardContent className="p-4 pt-0">
-                  <pre className="p-3.5 rounded-lg bg-zinc-950 text-zinc-200 font-mono text-[11px] overflow-x-auto max-h-[500px] leading-relaxed border border-zinc-800">
-                    <code>
-                      {streamState.events && streamState.events.length > 0
-                        ? streamState.events
-                            .map((ev) => {
-                              const ts = ev.timestamp ? new Date(ev.timestamp).toLocaleTimeString() : ''
-                              return `[${ts}] #${ev.sequence ?? '-'} [${ev.workerId || 'system'}] ${ev.type} ${JSON.stringify(ev.payload)}`
-                            })
-                            .join('\n')
-                        : 'No streamed events recorded yet.'}
-                    </code>
-                  </pre>
-                </CardContent>
-              </Card>
-            </TabsContent>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="rounded-xl border border-border/80 bg-card p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:shadow-none">
+                  {reportContent ? (
+                    <div className="prose dark:prose-invert prose-sm max-w-none leading-relaxed font-sans text-foreground/90 prose-pre:bg-muted prose-pre:text-foreground prose-p:leading-relaxed prose-a:text-primary">
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                        components={{
+                          table: ({ node, ...props }) => (
+                            <div className="overflow-x-auto my-6 rounded-xl border border-border shadow-xs">
+                              <table className="w-full text-sm text-left border-collapse" {...props} />
+                            </div>
+                          ),
+                          thead: ({ node, ...props }) => (
+                            <thead className="text-xs uppercase bg-muted/60 border-b border-border text-foreground" {...props} />
+                          ),
+                          th: ({ node, ...props }) => <th className="px-5 py-3.5 font-semibold" {...props} />,
+                          td: ({ node, ...props }) => <td className="px-5 py-3.5 border-b border-border/60 text-foreground/85 bg-card" {...props} />,
+                          tr: ({ node, ...props }) => <tr className="hover:bg-muted/40 transition-colors" {...props} />,
+                          h1: ({ node, ...props }) => <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground mt-8 mb-5 tracking-tight leading-tight" {...props} />,
+                          h2: ({ node, ...props }) => <h2 className="text-xl sm:text-2xl font-bold text-foreground mt-7 mb-4 tracking-tight" {...props} />,
+                          h3: ({ node, ...props }) => <h3 className="text-lg sm:text-xl font-semibold text-foreground mt-5 mb-3 tracking-tight" {...props} />,
+                          a: ({ node, href, children, ...props }) => {
+                            if (href && href.startsWith('https://cite.sequential.local/')) {
+                              const idx = parseInt(href.split('/').pop(), 10) - 1
+                              const allCites = basis?.[0]?.citations || sources || []
+                              const cite = allCites[idx]
+                              if (cite?.url) {
+                                return (
+                                  <a
+                                    href={cite.url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    title={cite.title || cite.url}
+                                    className="inline-flex items-center gap-1 mx-0.5 px-1.5 py-0.5 rounded-md bg-muted border border-border text-[11px] font-mono text-foreground/85 hover:border-foreground/40 no-underline align-baseline transition-colors"
+                                  >
+                                    <SourceFavicon url={cite.url} domain={cite.domain} className="w-3.5 h-3.5" />
+                                    <span>[{idx + 1}]</span>
+                                  </a>
+                                )
+                              }
+                            }
+                            return (
+                              <a href={href} target="_blank" rel="noreferrer" className="text-primary hover:underline" {...props}>
+                                {children}
+                              </a>
+                            )
+                          },
+                          img: ({ node, src, alt, ...props }) => (
+                            <figure className="my-5 rounded-xl overflow-hidden border border-border bg-muted/30">
+                              <img
+                                src={src}
+                                alt={alt || 'Extracted visual'}
+                                loading="lazy"
+                                onError={(e) => {
+                                  if (e.currentTarget.parentElement) {
+                                    e.currentTarget.parentElement.style.display = 'none'
+                                  }
+                                }}
+                                className="w-full max-h-96 object-contain bg-card"
+                                {...props}
+                              />
+                              {alt && (
+                                <figcaption className="px-3 py-2 text-[11px] font-mono text-muted-foreground border-t border-border">
+                                  {alt}
+                                </figcaption>
+                              )}
+                            </figure>
+                          ),
+                        }}
+                      >
+                        {(() => {
+                          const allCites = basis?.[0]?.citations || sources || []
+                          if (!allCites.length) return reportContent
+                          return reportContent.replace(/\[(\d+)\](?!\()/g, (m, num) => {
+                            const n = parseInt(num, 10)
+                            return n >= 1 && n <= allCites.length
+                              ? `[${n}](https://cite.sequential.local/${n})`
+                              : m
+                          })
+                        })()}
+                      </ReactMarkdown>
+                    </div>
+                  ) : (
+                    <p className="text-xs font-mono text-muted-foreground">
+                      No markdown output available for this task.
+                    </p>
+                  )}
+                </div>
 
-            {/* Tab 4: Raw JSON Output */}
-            <TabsContent value="raw">
-              <Card className="rounded-xl border-border bg-card shadow-xs">
-                <CardHeader className="py-3 px-4">
-                  <CardTitle className="text-sm font-bold">Standard TaskSpec JSON</CardTitle>
-                  <CardDescription className="text-xs">Structured response schema returned to API clients</CardDescription>
-                </CardHeader>
-                <CardContent className="p-4 pt-0">
-                  <pre className="p-3.5 rounded-lg bg-zinc-950 text-emerald-400 font-mono text-[11px] overflow-x-auto max-h-[500px] leading-relaxed border border-zinc-800">
-                    <code>{JSON.stringify(task, null, 2)}</code>
-                  </pre>
-                </CardContent>
-              </Card>
-            </TabsContent>
-          </Tabs>
-        </div>
-      )}
-    </Skeleton>
+                {(basis.length > 0 || sources.length > 0) && (
+                  <BasisSection basis={basis} sources={sources} />
+                )}
+              </>
+            )}
+          </div>
+        )}
+
+        {/* 2. Basis & Citations View */}
+        {activeTab === 'basis' && (
+          <BasisSection basis={basis} sources={sources} />
+        )}
+
+        {/* 3. Trace & Pipeline Logs View */}
+        {activeTab === 'trace' && (
+          <div className="space-y-4">
+            <TaskExecutionProgress
+              streamState={streamState}
+              isRunning={isRunning}
+              isFailed={isFailed}
+              errorMessage={failedError}
+              fallbackQuery={queryText}
+            />
+
+            <div className="rounded-xl border border-border/80 bg-card overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:shadow-none">
+              <div className="px-5 py-3.5 border-b border-border/80 flex items-center justify-between">
+                <span className="text-xs font-bold text-foreground">Streamed Execution Events</span>
+                <span className="text-[11px] font-mono text-muted-foreground">
+                  {streamState.events?.length || 0} events
+                </span>
+              </div>
+              <pre className="p-4 bg-muted/30 text-foreground font-mono text-[11px] overflow-x-auto max-h-[420px] leading-relaxed">
+                <code>
+                  {streamState.events && streamState.events.length > 0
+                    ? streamState.events
+                        .map((ev) => {
+                          const ts = ev.timestamp ? new Date(ev.timestamp).toLocaleTimeString() : ''
+                          return `[${ts}] #${ev.sequence ?? '-'} [${ev.workerId || 'system'}] ${ev.type} ${JSON.stringify(ev.payload)}`
+                        })
+                        .join('\n')
+                    : 'No streamed events recorded for this task.'}
+                </code>
+              </pre>
+            </div>
+          </div>
+        )}
+
+        {/* 4. JSON Output View */}
+        {activeTab === 'json' && (
+          <div className="rounded-xl border border-border/80 bg-card overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:shadow-none">
+            <div className="px-5 py-3.5 border-b border-border/80 flex items-center justify-between">
+              <span className="text-xs font-bold text-foreground">Task JSON Payload</span>
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={() => handleCopy('json', JSON.stringify(task, null, 2))}
+              >
+                {copiedKey === 'json' ? (
+                  <Check className="h-3 w-3 text-emerald-500" />
+                ) : (
+                  <Copy className="h-3 w-3" />
+                )}
+                {copiedKey === 'json' ? 'Copied JSON' : 'Copy JSON'}
+              </Button>
+            </div>
+            <div className="p-4 overflow-x-auto text-xs">
+              <ReactJson
+                src={task || {}}
+                theme={theme === 'dark' ? 'monokai' : 'rjv-default'}
+                collapsed={2}
+                displayDataTypes={false}
+                enableClipboard={true}
+                style={{ backgroundColor: 'transparent', fontSize: '12px' }}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
   )
 }

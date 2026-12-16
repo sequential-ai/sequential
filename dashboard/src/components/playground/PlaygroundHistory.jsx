@@ -3,7 +3,7 @@ import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Search } from 'lucide-react'
+import { Search, ArrowLeft } from 'lucide-react'
 import { StatusBadge } from '@/components/StatusBadge'
 
 export default function PlaygroundHistory({
@@ -16,23 +16,34 @@ export default function PlaygroundHistory({
     setActiveView,
 }) {
     return (
-        <div className="w-full h-[calc(100vh-48px)] overflow-y-auto p-4 sm:p-6 bg-[#FAF8F5] dark:bg-zinc-950">
-            <Card className="rounded-2xl border border-zinc-200 dark:border-zinc-800/90 bg-white dark:bg-zinc-950 p-6 space-y-5 shadow-xl text-zinc-900 dark:text-zinc-100">
+        <div className="w-full flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 bg-background">
+            <Card className="rounded-xl border border-border bg-card p-6 space-y-5 shadow-xs text-card-foreground">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <h2 className="text-lg font-bold text-zinc-900 dark:text-white">Execution History</h2>
-                        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                            Recent task, monitor, and memory runs, latencies, token consumption, and outputs.
-                        </p>
+                    <div className="flex items-center gap-3">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setActiveView('playground')}
+                        >
+                            <ArrowLeft className="h-3.5 w-3.5" />
+                            Back
+                        </Button>
+                        <div>
+                            <h2 className="text-lg font-bold text-foreground">Execution History</h2>
+                            <p className="text-xs text-muted-foreground">
+                                Recent task and monitor runs, latencies, token consumption, and outputs.
+                            </p>
+                        </div>
                     </div>
 
                     <div className="w-full sm:w-72 relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500" />
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                         <Input
                             placeholder="Search history..."
                             value={historySearch}
                             onChange={(e) => setHistorySearch(e.target.value)}
-                            className="pl-9 h-8 text-xs rounded-xl bg-zinc-50 dark:bg-zinc-900/90 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-200 placeholder:text-zinc-400 dark:placeholder:text-zinc-500"
+                            className="pl-9 h-8 text-xs rounded-lg bg-background border-border"
                         />
                     </div>
                 </div>

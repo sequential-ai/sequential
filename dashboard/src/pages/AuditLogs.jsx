@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
+import { PageHeader } from '@/components/PageHeader'
 import {
   ScrollText,
   Search,
@@ -115,18 +116,17 @@ export default function AuditLogs() {
     >
       <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-xl md:text-2xl font-bold tracking-tight">Security & Audit Logs</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Immutable SOC2 compliance trace of all workspace actions, API key mutations, and access attempts.
-          </p>
-        </div>
-
-        <Button variant="outline" size="xs" className="rounded h-8 text-xs gap-1">
-          <Download className="h-3 w-3" /> Export Audit Trail
-        </Button>
-      </div>
+      <PageHeader
+        title="Security & Audit Logs"
+        badge="SOC2"
+        description="Immutable compliance trace of all workspace actions, API key mutations, and access attempts."
+        actions={
+          <Button variant="outline" size="sm">
+            <Download className="h-3.5 w-3.5" />
+            Export Audit Trail
+          </Button>
+        }
+      />
 
       {/* Search Toolbar */}
       <div className="relative w-full max-w-sm">

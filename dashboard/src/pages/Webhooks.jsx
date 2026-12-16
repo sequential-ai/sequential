@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { PageHeader } from '@/components/PageHeader'
 import {
   Dialog,
   DialogContent,
@@ -174,12 +175,11 @@ export default function Webhooks() {
     >
       <div className="w-full space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-1 pb-2 border-b border-border/70">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">Webhooks</h1>
-        <p className="text-xs text-muted-foreground mt-1">
-          Configure external endpoints to receive real-time event payloads and task updates.
-        </p>
-      </div>
+      <PageHeader
+        title="Webhooks"
+        badge="BETA"
+        description="Configure external endpoints to receive real-time event payloads and task updates."
+      />
 
       {/* Top Documentation Banner */}
       <div className="rounded-xl border border-border/80 bg-card p-4 flex items-center gap-3 text-xs text-muted-foreground shadow-2xs">
@@ -289,12 +289,11 @@ export default function Webhooks() {
             <p className="text-xs text-muted-foreground">HTTP POST destinations receiving real-time task lifecycle payloads.</p>
           </div>
           <Button
+            variant="primary"
             size="sm"
             onClick={() => setIsAddEndpointOpen(true)}
-            className="rounded h-8 px-3 text-xs text-white font-semibold shadow-xs"
-            style={{ background: 'var(--primary)' }}
           >
-            <Plus className="h-3.5 w-3.5 mr-1" />
+            <Plus className="h-3.5 w-3.5" />
             Add Endpoint
           </Button>
         </div>
@@ -513,9 +512,8 @@ export default function Webhooks() {
               </Button>
               <Button
                 type="submit"
+                variant="primary"
                 size="sm"
-                className="rounded text-xs text-white font-semibold shadow-xs"
-                style={{ background: 'var(--primary)' }}
               >
                 Save Endpoint
               </Button>

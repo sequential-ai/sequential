@@ -6,8 +6,8 @@ import Onboard from './pages/Onboard'
 import DashboardLayout from './layouts/DashboardLayout'
 import Overview from './pages/Overview'
 import Tasks from './pages/Tasks'
+import TaskHistory from './pages/TaskHistory'
 import TaskDetail from './pages/TaskDetail'
-import Projects from './pages/Projects'
 import ApiKeys from './pages/ApiKeys'
 import Usage from './pages/Usage'
 import Billing from './pages/Billing'
@@ -68,6 +68,7 @@ function App() {
       >
         <Route index element={<Overview />} />
         <Route path="tasks" element={<Tasks />} />
+        <Route path="tasks/history" element={<TaskHistory />} />
         <Route path="playground" element={<Navigate to="/dashboard/playground/task" replace />} />
         <Route path="playground/:tab" element={<Playground />} />
         <Route path="playground/:tab/:id" element={<Playground />} />
@@ -75,7 +76,6 @@ function App() {
         <Route path="monitor/history" element={<MonitorHistory />} />
         <Route path="monitor/:id" element={<MonitorDetail />} />
         <Route path="tasks/:id" element={<TaskDetail />} />
-        <Route path="projects" element={<Projects />} />
         <Route path="api-keys" element={<ApiKeys />} />
         <Route path="webhooks" element={<Webhooks />} />
         <Route path="usage" element={<Usage />} />

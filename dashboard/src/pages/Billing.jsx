@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { PageHeader } from '@/components/PageHeader'
 import {
   Dialog,
   DialogContent,
@@ -329,12 +330,11 @@ export default function Billing() {
     >
       <div className="w-full space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-1 pb-2">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">Billing</h1>
-        <p className="text-xs text-muted-foreground mt-1">
-          Manage your subscription, workspace credits, and payment methods.
-        </p>
-      </div>
+      <PageHeader
+        title="Billing"
+        description="Manage your subscription, workspace credits, and payment methods."
+        className="border-b-0 pb-0"
+      />
 
       {/* Tabs Row */}
       <div className="flex items-center gap-6 border-b border-border/80 pb-0">
@@ -579,12 +579,11 @@ export default function Billing() {
               <p className="text-xs text-muted-foreground">Manage your active billing cards and payment preferences.</p>
             </div>
             <Button
+              variant="primary"
               size="sm"
               onClick={() => setIsAddPaymentMethodOpen(true)}
-              className="rounded-lg h-8 px-3 text-xs text-white font-semibold shadow-xs"
-              style={{ background: 'var(--primary)' }}
             >
-              <Plus className="h-3.5 w-3.5 mr-1" />
+              <Plus className="h-3.5 w-3.5" />
               Add Payment Method
             </Button>
           </div>
@@ -736,10 +735,9 @@ export default function Billing() {
               </Button>
               <Button
                 type="submit"
+                variant="primary"
                 size="sm"
                 disabled={isAddingCredits}
-                className="rounded text-xs text-white font-semibold shadow-xs"
-                style={{ background: 'var(--primary)' }}
               >
                 {isAddingCredits ? 'Adding...' : 'Add Credits'}
               </Button>
@@ -798,10 +796,10 @@ export default function Billing() {
             <DialogFooter className="mt-4">
               <Button
                 type="button"
+                variant="primary"
                 size="sm"
                 onClick={() => setIsAutoReloadOpen(false)}
-                className="rounded text-xs w-full text-white font-semibold shadow-xs"
-                style={{ background: 'var(--primary)' }}
+                className="w-full"
               >
                 Save Settings
               </Button>
@@ -908,10 +906,9 @@ export default function Billing() {
               </Button>
               <Button
                 type="submit"
+                variant="primary"
                 size="sm"
                 disabled={!cardNumber.trim()}
-                className="rounded text-xs text-white font-semibold shadow-xs"
-                style={{ background: 'var(--primary)' }}
               >
                 Save Card
               </Button>

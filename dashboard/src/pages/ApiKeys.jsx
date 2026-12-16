@@ -23,6 +23,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { PageHeader } from '@/components/PageHeader'
 import { useAuth } from '@/context/AuthContext'
 import { useUser } from '@clerk/clerk-react'
 import { api } from '@/api/client'
@@ -364,51 +365,36 @@ export default function ApiKeys() {
     >
       <div className="space-y-6">
         {/* Page Title & Controls */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/70">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">API Keys</h1>
-            <p className="text-xs text-muted-foreground mt-1">
-              API keys allow you to authenticate requests to the Sequential API securely.
-            </p>
-          </div>
+        <PageHeader
+          title="API Keys"
+          description="API keys allow you to authenticate requests to the Sequential API securely."
+          actions={
+            <>
+              <div className="flex items-center gap-2 mr-1">
+                <Label htmlFor="view-key-ids" className="text-xs text-muted-foreground font-normal cursor-pointer select-none">
+                  View Key IDs
+                </Label>
+                <Switch
+                  id="view-key-ids"
+                  checked={showKeyIds}
+                  onCheckedChange={setShowKeyIds}
+                />
+              </div>
 
-          {/* Action Controls */}
-          <div className="flex items-center gap-3 shrink-0">
-            {/* View Key IDs Switch */}
-            <div className="flex items-center gap-2 mr-2">
-              <Label htmlFor="view-key-ids" className="text-xs text-muted-foreground font-normal cursor-pointer select-none">
-                View Key IDs
-              </Label>
-              <Switch
-                id="view-key-ids"
-                checked={showKeyIds}
-                onCheckedChange={setShowKeyIds}
-              />
-            </div>
+              <Button asChild variant="outline" size="sm">
+                <a href="https://docs.sequential.ai" className="flex gap-1.5 items-center" target="_blank" rel="noreferrer">
+                  API Docs
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </Button>
 
-            <Button
-              asChild
-              variant="outline"
-              size="sm"
-              className="rounded h-8 px-3 text-xs font-mono uppercase tracking-wider font-semibold border-border/80 hover:bg-muted"
-            >
-              <a href="https://docs.sequential.ai" className="flex gap-2 items-center" target="_blank" rel="noreferrer">
-                API DOCS
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            </Button>
-
-            <Button
-              size="sm"
-              onClick={handleOpenCreateKey}
-              className="rounded h-8 px-3.5 text-xs font-mono uppercase tracking-wider font-bold text-white shadow-xs cursor-pointer"
-              style={{ background: 'var(--primary)' }}
-            >
-              <Plus className="h-3.5 w-3.5 mr-1" />
-              CREATE API KEY
-            </Button>
-          </div>
-        </div>
+              <Button variant="primary" size="sm" onClick={handleOpenCreateKey}>
+                <Plus className="h-3.5 w-3.5" />
+                Create API Key
+              </Button>
+            </>
+          }
+        />
 
         {/* Bulk Action Toolbar Banner */}
         {validSelectedIds.length > 0 && (
@@ -516,13 +502,13 @@ export default function ApiKeys() {
                             </p>
                           </div>
                           <Button
+                            variant="primary"
                             size="sm"
                             onClick={handleOpenCreateKey}
-                            className="mt-1 rounded h-8 px-3.5 text-xs font-mono uppercase tracking-wider font-bold text-white shadow-xs cursor-pointer"
-                            style={{ background: 'var(--primary)' }}
+                            className="mt-1"
                           >
-                            <Plus className="h-3.5 w-3.5 mr-1" />
-                            CREATE API KEY
+                            <Plus className="h-3.5 w-3.5" />
+                            Create API Key
                           </Button>
                         </div>
                       </td>
@@ -703,14 +689,14 @@ export default function ApiKeys() {
                     />
                     <Button
                       type="button"
+                      variant="primary"
                       size="sm"
                       onClick={() => {
                         navigator.clipboard.writeText(createdSecret)
                         setCopiedCreatedSecret(true)
                         setTimeout(() => setCopiedCreatedSecret(false), 2000)
                       }}
-                      className="rounded h-9 px-3 text-white font-medium shadow-xs shrink-0 cursor-pointer"
-                      style={{ background: 'var(--primary)' }}
+                      className="h-9 px-3 shrink-0"
                     >
                       {copiedCreatedSecret ? (
                         <>
@@ -730,10 +716,10 @@ export default function ApiKeys() {
                 <DialogFooter className="mt-4">
                   <Button
                     type="button"
+                    variant="primary"
                     size="sm"
                     onClick={() => setIsCreateKeyModalOpen(false)}
-                    className="rounded text-xs w-full text-white font-semibold shadow-xs cursor-pointer"
-                    style={{ background: 'var(--primary)' }}
+                    className="w-full"
                   >
                     Done
                   </Button>
@@ -785,10 +771,9 @@ export default function ApiKeys() {
                   </Button>
                   <Button
                     type="submit"
+                    variant="primary"
                     size="sm"
                     disabled={!newKeyName.trim() || isSubmitting}
-                    className="rounded text-xs text-white font-semibold shadow-xs cursor-pointer"
-                    style={{ background: 'var(--primary)' }}
                   >
                     {isSubmitting ? (
                       <>

@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Check, Copy, Code2, RotateCw, Search, CheckCircle2, ExternalLink, Brain, ChevronDown, ChevronUp, ChevronRight, Globe, XCircle, RotateCcw } from 'lucide-react'
+import { Check, Copy, Code2, RotateCw, Search, CheckCircle2, ExternalLink, Brain, ChevronDown, ChevronUp, ChevronRight, Globe, XCircle, RotateCcw, Activity, ArrowUpRight } from 'lucide-react'
 import CodeDialog from '@/components/CodeDialog'
 import TaskExecutionProgress, { SourceFavicon } from '@/components/tasks/TaskExecutionProgress'
 import ReactMarkdown from 'react-markdown'
@@ -164,10 +165,14 @@ export default function PlaygroundRightPane({
         topK,
         similarityThreshold,
         extractRelations,
+        recentMonitors = [],
+        loadingMonitors = false,
     } = state
 
+    const navigate = useNavigate()
     const { theme } = useTheme()
     const [showInlinePipeline, setShowInlinePipeline] = useState(false)
+    const [copiedMonitorId, setCopiedMonitorId] = useState(null)
 
     const {
         setOutputFormat,
@@ -194,10 +199,10 @@ export default function PlaygroundRightPane({
     return (
         <div
             style={{ width: `${100 - leftWidth}%` }}
-            className="w-full lg:w-auto flex-1 h-full bg-[#FAF8F5] dark:bg-zinc-950 px-5 sm:px-6 py-3.5 flex flex-col justify-between relative overflow-hidden min-h-0"
+            className="w-full lg:w-auto flex-1 h-full bg-background px-5 sm:px-6 py-3.5 flex flex-col justify-between relative overflow-hidden min-h-0"
         >
             {/* Top Bar of Results Pane */}
-            <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800/80 gap-3 shrink-0">
+            <div className="flex items-center justify-between pb-3 border-b border-border/80 gap-3 shrink-0">
                 {/* Left Actions: Telemetry / Copy / Status */}
                 <div className="flex items-center gap-2">
                     {currentResult && (
@@ -588,17 +593,120 @@ export default function PlaygroundRightPane({
                             </div>
                         )}
                     </div>
+                ) : normalizedCategory === 'monitor' ? (
+                    /* Monitor Empty State: Recent Monitors List */
+                    <div className="space-y-4 py-2">
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <Activity className="h-4 w-4 text-primary" />
+                                <h3 className="text-sm font-semibold text-foreground">
+                                    Recent Monitors
+                                </h3>
+                                <span className="text-xs font-mono text-muted-foreground">
+                                    ({recentMonitors.length})
+                                </span>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => navigate('/dashboard/monitor/history')}
+                                className="text-xs font-mono text-muted-foreground hover:text-foreground flex items-center gap-1 cursor-pointer transition-colors"
+                            >
+                                View all history <ArrowUpRight className="h-3.5 w-3.5" />
+                            </button>
+                        </div>
+
+                        <div className="rounded-xl border border-border/80 bg-card overflow-hidden shadow-2xs">
+                            {loadingMonitors ? (
+                                <div className="p-8 text-center text-xs text-muted-foreground font-mono">
+                                    Loading recent monitors...
+                                </div>
+                            ) : recentMonitors.length === 0 ? (
+                                <div className="p-10 text-center space-y-2">
+                                    <p className="text-xs font-medium text-foreground">No monitors yet</p>
+                                    <p className="text-xs text-muted-foreground">
+                                        Enter any URL on the left and click <strong>Run Monitor</strong> to start tracking changes.
+                                    </p>
+                                </div>
+                            ) : (
+                                <div className="divide-y divide-border/70">
+                                    {recentMonitors.map((m) => (
+                                        <div
+                                            key={m.id}
+                                            onClick={() => navigate(`/dashboard/monitor/${m.id}`)}
+                                            className="px-4 py-3 flex items-center justify-between gap-4 hover:bg-muted/40 transition-colors cursor-pointer group"
+                                        >
+                                            <div className="min-w-0 flex-1 space-y-0.5">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-xs font-mono font-medium text-foreground truncate">
+                                                        {m.url}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation()
+                                                            navigator.clipboard.writeText(m.url)
+                                                            setCopiedMonitorId(m.id)
+                                                            setTimeout(() => setCopiedMonitorId(null), 1500)
+                                                        }}
+                                                        className="text-muted-foreground hover:text-foreground shrink-0 cursor-pointer"
+                                                        title="Copy URL"
+                                                    >
+                                                        {copiedMonitorId === m.id ? (
+                                                            <Check className="h-3 w-3 text-emerald-500" />
+                                                        ) : (
+                                                            <Copy className="h-3 w-3" />
+                                                        )}
+                                                    </button>
+                                                </div>
+                                                <div className="flex items-center gap-3 text-[11px] text-muted-foreground font-mono">
+                                                    <span>{m.mode === 'CONTINUOUS' ? 'Stream' : 'Snapshot'}</span>
+                                                    <span>·</span>
+                                                    <span>{m.intervalMs ? `${Math.round(m.intervalMs / 1000)}s` : '15s'}</span>
+                                                    <span>·</span>
+                                                    <span>{m._count?.events ?? 0} updates</span>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex items-center gap-3 shrink-0">
+                                                <span
+                                                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
+                                                        m.status === 'ACTIVE'
+                                                            ? 'bg-blue-500/10 text-blue-500 border border-blue-500/20'
+                                                            : m.status === 'ERROR'
+                                                                ? 'bg-red-500/10 text-red-500 border border-red-500/20'
+                                                                : 'bg-muted text-muted-foreground border border-border'
+                                                    }`}
+                                                >
+                                                    <span
+                                                        className={`w-1.5 h-1.5 rounded-full ${
+                                                            m.status === 'ACTIVE'
+                                                                ? 'bg-blue-500'
+                                                                : m.status === 'ERROR'
+                                                                    ? 'bg-red-500'
+                                                                    : 'bg-muted-foreground'
+                                                        }`}
+                                                    />
+                                                    {m.status === 'ACTIVE' ? 'Active' : m.status === 'DELETED' ? 'Cancelled' : m.status}
+                                                </span>
+                                                <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </div>
                 ) : (
                     /* Empty State */
                     <div className="h-full flex flex-col items-center justify-center text-center space-y-3 py-16">
-                        <div className="w-12 h-12 rounded-full bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center justify-center mx-auto text-zinc-400 dark:text-zinc-500 shadow-inner">
+                        <div className="w-12 h-12 rounded-full bg-muted border border-border flex items-center justify-center mx-auto text-muted-foreground shadow-inner">
                             <Search className="h-5 w-5" />
                         </div>
                         <div className="space-y-1">
-                            <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-200">
+                            <h3 className="text-sm font-semibold text-foreground">
                                 No {activeCategoryMeta.label} results yet
                             </h3>
-                            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                            <p className="text-xs text-muted-foreground">
                                 Enter a query or select an example and hit Run to see results.
                             </p>
                         </div>
@@ -609,8 +717,10 @@ export default function PlaygroundRightPane({
             {/* Floating "Get Code" Button */}
             <div className="absolute bottom-5 right-5 z-10">
                 <Button
+                    variant="primary"
+                    size="sm"
                     onClick={() => setIsCodeModalOpen((v) => !v)}
-                    className="rounded px-4 py-2 text-xs font-mono font-semibold bg-primary text-white border border-zinc-700 dark:border-zinc-200 shadow-xl cursor-pointer flex items-center gap-1.5 transition-all hover:scale-105"
+                    className="font-mono shadow-lg"
                 >
                     <Code2 className="h-3.5 w-3.5" />
                     <span>{isCodeModalOpen ? 'Hide Code' : 'Get Code'}</span>

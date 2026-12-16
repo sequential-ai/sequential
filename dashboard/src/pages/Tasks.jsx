@@ -361,13 +361,12 @@ run();`
 
               {/* GET API CODE Button */}
               <Button
+                variant="primary"
                 size="sm"
                 onClick={() => setIsCodeModalOpen(true)}
-                className="rounded h-8 px-3.5 text-xs font-bold uppercase text-white shadow-xs cursor-pointer flex items-center gap-1.5 font-mono"
-                style={{ background: 'var(--primary, #F2541B)' }}
               >
                 <Code2 className="h-3.5 w-3.5" />
-                GET API CODE
+                Get API Code
               </Button>
             </div>
 
@@ -458,11 +457,11 @@ run();`
 
                 {/* RUN Button */}
                 <Button
+                  variant="primary"
                   size="sm"
                   disabled={!prompt.trim() || isRunning}
                   onClick={handleRunTask}
-                  className="rounded h-8 px-5 text-xs font-bold uppercase text-white shadow-xs cursor-pointer flex items-center gap-1.5 font-mono"
-                  style={{ background: 'var(--primary, #F2541B)' }}
+                  className="px-4"
                 >
                   {isRunning ? (
                     <>

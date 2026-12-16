@@ -80,7 +80,6 @@ import { FaPython } from "react-icons/fa";
 import { SidebarTrigger } from '@/components/ui/sidebar'
 import { useTheme } from '@/context/ThemeContext'
 import CodeDialog from '@/components/CodeDialog'
-import PlaygroundHeader from '@/components/playground/PlaygroundHeader'
 import PlaygroundHistory from '@/components/playground/PlaygroundHistory'
 import PlaygroundLeftPane from '@/components/playground/PlaygroundLeftPane'
 import PlaygroundRightPane from '@/components/playground/PlaygroundRightPane'
@@ -268,26 +267,44 @@ export default function Playground() {
     // History State
     const [historyList, setHistoryList] = useState([])
     const [historySearch, setHistorySearch] = useState('')
+    const [recentMonitors, setRecentMonitors] = useState([])
+    const [loadingMonitors, setLoadingMonitors] = useState(false)
 
     // Fetch History on Mount
-    useEffect(() => {
-        const fetchHistory = async () => {
-            try {
-                const res = await api.getTasks()
-                if (res.data) {
-                    setHistoryList(res.data)
-                }
-            } catch (err) {
-                console.error("Failed to fetch tasks history:", err)
-            }
+    const fetchHistory = async () => {
+        try {
+            const res = await api.getTasks()
+            const list = Array.isArray(res.data)
+                ? res.data
+                : (res.data?.data || res.data?.tasks || [])
+            setHistoryList(list)
+        } catch (err) {
+            console.error("Failed to fetch tasks history:", err)
         }
+    }
+
+    const fetchRecentMonitors = async () => {
+        setLoadingMonitors(true)
+        try {
+            const res = await api.getMonitors()
+            setRecentMonitors((res.data?.data || []).slice(0, 10))
+        } catch (err) {
+            console.error("Failed to fetch recent monitors:", err)
+        } finally {
+            setLoadingMonitors(false)
+        }
+    }
+
+    useEffect(() => {
         if (!isSyncing) {
             fetchHistory()
+            fetchRecentMonitors()
         }
     }, [isSyncing])
 
     // Sync prompt and mode when switching tabs
     useEffect(() => {
+        setActiveView('playground')
         const meta = API_CATEGORIES.find((c) => c.id === normalizedCategory) || API_CATEGORIES[0]
         setPrompt(meta.defaultPrompt)
         if (normalizedCategory === 'task') {
@@ -693,6 +710,8 @@ export default function Playground() {
         executionStep,
         streamState,
         isCodeModalOpen,
+        recentMonitors,
+        loadingMonitors,
     }
 
     const playgroundSetters = {
@@ -722,32 +741,29 @@ export default function Playground() {
         handleCopyCurrentOutput,
     }
 
-    return (
-        <Skeleton
-            name="tasks-page"
-            loading={isSyncing}
-            fallback={<PlaygroundFallback />}
-            className="w-full min-w-0 h-screen flex flex-col overflow-hidden"
-        >
-            <div className="w-full h-screen flex flex-col overflow-hidden bg-[#FAF8F5] dark:bg-zinc-950">
-                <PlaygroundHeader
-                    normalizedCategory={normalizedCategory}
-                    setActiveView={setActiveView}
-                    activeView={activeView}
-                    theme={theme}
-                    toggle={toggle}
-                />
+    if (isSyncing) {
+        return <PlaygroundFallback />
+    }
 
+    return (
+        <div className="w-full h-full flex-1 flex flex-col min-h-0 overflow-hidden bg-background">
                 {activeView === 'playground' && (
                     <div
                         ref={containerRef}
-                        className="relative flex flex-col lg:flex-row w-full h-[calc(100vh-48px)] bg-[#FAF8F5] dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 overflow-hidden"
+                        className="relative flex flex-col lg:flex-row w-full flex-1 min-h-0 bg-background text-foreground overflow-hidden"
                     >
                         <PlaygroundLeftPane
                             leftWidth={leftWidth}
                             state={playgroundState}
                             setters={playgroundSetters}
                             handlers={playgroundHandlers}
+                            onOpenHistory={() => {
+                                if (normalizedCategory === 'monitor') {
+                                    navigate('/dashboard/monitor/history')
+                                } else {
+                                    navigate('/dashboard/tasks/history')
+                                }
+                            }}
                         />
 
                         {/* DRAGGABLE DIVIDER / RESIZER HANDLE */}
@@ -758,11 +774,11 @@ export default function Playground() {
                             }}
                             onDoubleClick={() => setLeftWidth(38)}
                             title="Drag to resize pane (Double-click to reset)"
-                            className={`hidden lg:flex items-center justify-center w-1.5 relative cursor-col-resize z-20 group transition-colors select-none shrink-0 h-full ${isDragging ? 'bg-primary' : 'bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800'
+                            className={`hidden lg:flex items-center justify-center w-1.5 relative cursor-col-resize z-20 group transition-colors select-none shrink-0 h-full ${isDragging ? 'bg-primary' : 'bg-muted/40 hover:bg-muted'
                                 }`}
                         >
-                            <div className="w-[1px] h-full bg-zinc-200 dark:border-zinc-800 bg-zinc-200 dark:bg-zinc-800 group-hover:bg-zinc-300 dark:group-hover:bg-zinc-700" />
-                            <div className="absolute w-4 h-7 rounded-full bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 flex items-center justify-center text-zinc-400 opacity-80 group-hover:opacity-100 transition-opacity pointer-events-none shadow-xs">
+                            <div className="w-[1px] h-full bg-border group-hover:bg-muted-foreground/40" />
+                            <div className="absolute w-4 h-7 rounded-full bg-card border border-border flex items-center justify-center text-muted-foreground opacity-80 group-hover:opacity-100 transition-opacity pointer-events-none shadow-xs">
                                 <GripVertical className="h-3 w-3" />
                             </div>
                         </div>
@@ -788,7 +804,6 @@ export default function Playground() {
                     />
                 )}
             </div>
-        </Skeleton>
     )
 
 }

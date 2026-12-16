@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
+import { PageHeader } from '@/components/PageHeader'
 import {
   FolderKanban,
   Plus,
@@ -157,22 +158,20 @@ export default function Projects() {
     >
       <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-xl md:text-2xl font-bold tracking-tight">Research Workspaces</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Organize multi-agent tasks, team permissions, and token budgets across domains.
-          </p>
-        </div>
-        <Button
-          onClick={() => setIsNewModalOpen(true)}
-          className="rounded h-8 px-3.5 text-xs font-semibold text-white shadow-xs"
-          style={{ background: 'var(--primary)' }}
-        >
-          <Plus className="h-3.5 w-3.5 mr-1" />
-          Create Project
-        </Button>
-      </div>
+      <PageHeader
+        title="Memory & Workspaces"
+        description="Organize multi-agent tasks, vector memory contexts, team permissions, and token budgets across domains."
+        actions={
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => setIsNewModalOpen(true)}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Create Project
+          </Button>
+        }
+      />
 
       {/* Search Toolbar */}
       <div className="relative w-full max-w-sm">
@@ -288,7 +287,7 @@ export default function Projects() {
               <Button type="button" variant="outline" size="sm" onClick={() => setIsNewModalOpen(false)} className="rounded text-xs">
                 Cancel
               </Button>
-              <Button type="submit" size="sm" className="rounded text-xs text-white font-medium shadow-xs" style={{ background: 'var(--primary)' }}>
+              <Button type="submit" variant="primary" size="sm">
                 Create Workspace
               </Button>
             </DialogFooter>
