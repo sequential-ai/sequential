@@ -193,7 +193,8 @@ export default function PlaygroundRightPane({
     const tokensLabel = usage?.tokens?.total
     const costLabel = usage?.cost
     const taskStatus = (currentResult?.status || run?.status || '').toUpperCase()
-    const isTaskFailed = taskStatus === 'FAILED' || taskStatus === 'CANCELED' || streamState?.status === 'failed'
+    const isTaskCanceled = taskStatus === 'CANCELED' || taskStatus === 'CANCELLED' || streamState?.status === 'canceled'
+    const isTaskFailed = !isTaskCanceled && (taskStatus === 'FAILED' || streamState?.status === 'failed')
     const failedErrorMessage = currentResult?.error || run?.error || streamState?.error || 'An unexpected error occurred while executing this task.'
 
     return (
@@ -295,7 +296,41 @@ export default function PlaygroundRightPane({
                         {/* View: Primary Markdown / Stream / Entities */}
                         {outputFormat === 'markdown' && (
                             <div className="space-y-5">
-                                {isTaskFailed && !output?.content ? (
+                                {isTaskCanceled ? (
+                                    <div className="rounded-xl border border-amber-500/35 bg-amber-500/[0.05] p-5 space-y-3">
+                                        <div className="flex items-start gap-3">
+                                            <div className="p-2 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-500 shrink-0">
+                                                <XCircle className="h-5 w-5" />
+                                            </div>
+                                            <div className="space-y-1 min-w-0">
+                                                <div className="flex items-center gap-2">
+                                                    <h3 className="text-sm font-bold text-foreground">
+                                                        Manually Stopped
+                                                    </h3>
+                                                    <Badge variant="outline" className="text-[10px] font-mono border-amber-500/40 text-amber-600 dark:text-amber-400 bg-amber-500/10">
+                                                        Manually Stopped
+                                                    </Badge>
+                                                </div>
+                                                <p className="text-xs text-muted-foreground font-mono break-words">
+                                                    {currentResult?.error || run?.error || 'Execution was stopped by the user.'}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        {handleRunTask && (
+                                            <div>
+                                                <Button
+                                                    type="button"
+                                                    variant="primary"
+                                                    size="sm"
+                                                    onClick={handleRunTask}
+                                                >
+                                                    <RotateCcw className="h-3.5 w-3.5" />
+                                                    Run Again
+                                                </Button>
+                                            </div>
+                                        )}
+                                    </div>
+                                ) : isTaskFailed && !output?.content ? (
                                     <div className="rounded-xl border border-rose-500/40 bg-rose-500/[0.04] dark:bg-rose-950/20 p-5 space-y-4">
                                         <div className="flex items-start gap-3">
                                             <div className="p-2 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-500 shrink-0">

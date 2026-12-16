@@ -114,7 +114,18 @@ const worker = new Worker(
   "researchQueue",
   async (job) => {
     const { taskId, organizationId, query: mainQuery, subQuery, purpose, mode = "STANDARD", taskSpec = null, responseFormat = "markdown" } = job.data;
-    
+
+    // Abort early if the task was manually canceled
+    const currentTask = await prisma.task.findUnique({
+      where: { id: taskId },
+      select: { status: true },
+    });
+    if (!currentTask || currentTask.status === "CANCELED") {
+      console.log(`[Task ${taskId}] Skipping ${job.name} job — task is ${currentTask?.status || 'MISSING'}.`);
+      destroyContext(taskId);
+      return;
+    }
+
     const taskContext = getOrCreateContext(taskId);
     
     // Update task status if it's PLAN
@@ -848,7 +859,7 @@ async function checkAndTriggerSynthesize(job) {
     if (!hasMoreJobs) {
       const { taskId, organizationId, taskSpec } = job.data;
       const task = await prisma.task.findUnique({ where: { id: taskId } });
-      if (task && task.status !== "COMPLETED" && task.status !== "FAILED" && task.status !== "SYNTHESIZING") {
+      if (task && !["COMPLETED", "FAILED", "CANCELED", "SYNTHESIZING"].includes(task.status)) {
         const responseFormat = task.input?.responseFormat || "markdown";
         const isSynthesizeEnqueued = [...activeJobs, ...waitingJobs, ...delayedJobs].some(
           j => j.data?.taskId === taskId && j.name === "SYNTHESIZE"

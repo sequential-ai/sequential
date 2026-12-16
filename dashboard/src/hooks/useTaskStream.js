@@ -263,10 +263,15 @@ function reduceEvent(prev, eventData) {
       break
     }
 
-    case 'task.failed':
-    case 'task.cancelled': {
+    case 'task.failed': {
       next.status = 'failed'
       next.error = payload.error || 'Task failed'
+      break
+    }
+
+    case 'task.cancelled': {
+      next.status = 'canceled'
+      next.error = payload.error || 'Manually stopped by user'
       break
     }
 
@@ -332,9 +337,9 @@ export function useTaskStream(taskId, { enabled = true, onComplete, onError } = 
               }
               return {
                 ...prev,
-                status: st === 'COMPLETED' ? 'completed' : 'failed',
+                status: st === 'COMPLETED' ? 'completed' : st === 'CANCELED' ? 'canceled' : 'failed',
                 stages: completedStages,
-                error: taskData?.error || taskData?.run?.error || prev.error || (st === 'FAILED' ? 'Task execution failed' : null),
+                error: taskData?.error || taskData?.run?.error || prev.error || (st === 'CANCELED' ? 'Manually stopped by user' : st === 'FAILED' ? 'Task execution failed' : null),
               }
             })
             onCompleteRef.current?.({ status: st, taskData })

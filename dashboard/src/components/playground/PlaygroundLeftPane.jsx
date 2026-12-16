@@ -14,7 +14,7 @@ import {
     DropdownMenuTrigger,
     DropdownMenuGroup,
 } from '@/components/ui/dropdown-menu'
-import { ExternalLink, ChevronDown, Play, RotateCw, Calendar, Link2, GitFork, Network, Workflow, GitPullRequest, Check, Zap, Clock } from 'lucide-react'
+import { ExternalLink, ChevronDown, Play, RotateCw, Calendar, Link2, GitFork, Network, Workflow, GitPullRequest, Check, Zap, Clock, Square } from 'lucide-react'
 
 export default function PlaygroundLeftPane({
     leftWidth,
@@ -43,6 +43,7 @@ export default function PlaygroundLeftPane({
         similarityThreshold,
         extractRelations,
         isRunning,
+        isCanceling = false,
     } = state
 
     const {
@@ -64,7 +65,7 @@ export default function PlaygroundLeftPane({
         setExtractRelations,
     } = setters
 
-    const { handleKeyDown, handleRunTask } = handlers
+    const { handleKeyDown, handleRunTask, handleCancelTask } = handlers
 
     const MODELS = [
         { id: 'FAST', label: 'Fast', desc: 'Lightweight and faster (1 worker)', time: '10s - 20s', icon: Link2 },
@@ -205,25 +206,48 @@ export default function PlaygroundLeftPane({
                                 </DropdownMenuContent>
                             </DropdownMenu>
 
-                            {/* ▶ Run Button */}
-                            <Button
-                                size="sm"
-                                disabled={!prompt.trim() || isRunning}
-                                onClick={handleRunTask}
-                                className="rounded h-7 px-3.5 text-xs font-bold uppercase text-white shadow-xs cursor-pointer flex items-center gap-1.5 font-mono transition-all hover:scale-102 active:scale-98 bg-primary hover:bg-primary/90"
-                            >
-                                {isRunning ? (
-                                    <>
-                                        <RotateCw className="h-3 w-3 animate-spin" />
-                                        <span>Running</span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <Play className="h-3 w-3 fill-current" />
-                                        <span>Run {activeCategoryMeta.label.split(' ')[0]}</span>
-                                    </>
-                                )}
-                            </Button>
+                            {/* ▶ Run / ■ Stop Button */}
+                            {isRunning && normalizedCategory === 'task' && handleCancelTask ? (
+                                <Button
+                                    type="button"
+                                    variant="destructive"
+                                    size="sm"
+                                    disabled={isCanceling}
+                                    onClick={handleCancelTask}
+                                    className="h-7 px-3.5 text-xs font-bold uppercase font-mono gap-1.5"
+                                >
+                                    {isCanceling ? (
+                                        <>
+                                            <RotateCw className="h-3 w-3 animate-spin" />
+                                            <span>Stopping...</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Square className="h-3 w-3 fill-current" />
+                                            <span>Stop</span>
+                                        </>
+                                    )}
+                                </Button>
+                            ) : (
+                                <Button
+                                    size="sm"
+                                    disabled={!prompt.trim() || isRunning}
+                                    onClick={handleRunTask}
+                                    className="h-7 px-3.5 text-xs font-bold uppercase text-white shadow-xs cursor-pointer flex items-center gap-1.5 font-mono transition-all hover:scale-102 active:scale-98 bg-primary hover:bg-primary/90"
+                                >
+                                    {isRunning ? (
+                                        <>
+                                            <RotateCw className="h-3 w-3 animate-spin" />
+                                            <span>Running</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Play className="h-3 w-3 fill-current" />
+                                            <span>Run {activeCategoryMeta.label.split(' ')[0]}</span>
+                                        </>
+                                    )}
+                                </Button>
+                            )}
                         </div>
                     </div>
                 </div>

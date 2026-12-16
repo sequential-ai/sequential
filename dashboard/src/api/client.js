@@ -46,6 +46,9 @@ export const api = {
   getTaskStatus: (id, apiKey) => client.get(`/tasks/${id}`, {
     headers: apiKey ? { 'x-api-key': apiKey } : {}
   }),
+  cancelTask: (id, apiKey) => client.post(`/tasks/${id}/cancel`, {}, {
+    headers: apiKey ? { 'x-api-key': apiKey } : {}
+  }),
 
   // Monitors
   getMonitors: (params = {}, apiKey) => client.get('/monitors', {

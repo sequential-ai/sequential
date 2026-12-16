@@ -27,6 +27,7 @@ import {
   ShieldCheck,
   GitBranch,
   Code2,
+  Square,
 } from 'lucide-react'
 
 const ReactJson = ReactJsonModule.default || ReactJsonModule
@@ -175,6 +176,7 @@ export default function TaskDetail() {
   const [error, setError] = useState('')
   const [activeTab, setActiveTab] = useState('markdown') // 'markdown' | 'basis' | 'trace' | 'json'
   const [copiedKey, setCopiedKey] = useState(null)
+  const [canceling, setCanceling] = useState(false)
 
   const fetchTask = useCallback(async () => {
     if (!id) return
@@ -214,6 +216,19 @@ export default function TaskDetail() {
     navigator.clipboard.writeText(text)
     setCopiedKey(key)
     setTimeout(() => setCopiedKey(null), 1500)
+  }
+
+  const handleCancel = async () => {
+    if (!id || canceling) return
+    setCanceling(true)
+    try {
+      await api.cancelTask(id)
+      await fetchTask()
+    } catch (err) {
+      setError(err.response?.data?.error || 'Failed to stop task')
+    } finally {
+      setCanceling(false)
+    }
   }
 
   if (loading || isSyncing) {
@@ -360,6 +375,17 @@ export default function TaskDetail() {
           </div>
 
           <div className="flex items-center gap-2">
+            {isRunning && (
+              <Button
+                variant="destructive"
+                size="xs"
+                disabled={canceling}
+                onClick={handleCancel}
+              >
+                <Square className="h-3 w-3 fill-current" />
+                {canceling ? 'Stopping...' : 'Stop Task'}
+              </Button>
+            )}
             <Button
               variant="outline"
               size="xs"

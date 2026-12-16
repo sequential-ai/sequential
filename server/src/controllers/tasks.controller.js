@@ -1,6 +1,7 @@
 const prisma = require("../db/db-connection");
 const { enqueuePlanJob } = require("../orchestrator/queue");
 const billingService = require("../services/billing.service");
+const EventMapper = require("../sse/EventMapper");
 
 // ─────────────────────────────────────────────────────────────
 // POST /v1/tasks
@@ -376,8 +377,59 @@ const getTasks = async (req, res) => {
   }
 };
 
+// ─────────────────────────────────────────────────────────────
+// POST /v1/tasks/:id/cancel
+// Manually stop a pending/running task
+// ─────────────────────────────────────────────────────────────
+const cancelTask = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const organizationId = req.organizationId;
+
+    const task = await prisma.task.findUnique({ where: { id } });
+    if (!task || (organizationId && task.organizationId !== organizationId)) {
+      return res.status(404).json({ error: "Task not found" });
+    }
+
+    if (["COMPLETED", "FAILED", "CANCELED"].includes(task.status)) {
+      return res.json({
+        id: task.id,
+        status: task.status,
+        canceledAt: task.completedAt || null,
+      });
+    }
+
+    const now = new Date();
+    const updated = await prisma.task.update({
+      where: { id },
+      data: {
+        status: "CANCELED",
+        completedAt: now,
+        metadata: {
+          ...(typeof task.metadata === "object" && task.metadata !== null ? task.metadata : {}),
+          canceledAt: now.toISOString(),
+          cancelReason: "Manually stopped by user",
+        },
+      },
+    });
+
+    EventMapper.mapTaskCancelled(id, "Manually stopped by user");
+
+    res.json({
+      id: updated.id,
+      status: updated.status,
+      canceledAt: updated.completedAt,
+      message: "Manually stopped by user",
+    });
+  } catch (err) {
+    console.error("Error canceling task:", err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+};
+
 module.exports = {
   createTask,
   getTaskStatus,
   getTasks,
+  cancelTask,
 };

@@ -37,6 +37,14 @@ class EventMapper {
     eventPipeline.push(event);
   }
 
+  static mapTaskCancelled(taskId, reason = 'Manually stopped by user') {
+    const event = this._buildBaseEvent(taskId, 'system', 'task.cancelled', {
+      status: 'CANCELED',
+      error: reason,
+    });
+    eventPipeline.push(event);
+  }
+
   static mapPlannerSubqueries(taskId, subQueries, correlationId) {
     const event = this._buildBaseEvent(taskId, 'planner', 'planner.subqueries', { subQueries }, correlationId);
     eventPipeline.push(event);

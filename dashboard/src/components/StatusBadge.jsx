@@ -41,8 +41,14 @@ const STATUS_CONFIG = {
     pulse: false,
   },
   CANCELED: {
-    label: 'Canceled',
-    className: 'bg-muted text-muted-foreground border-border',
+    label: 'Manually Stopped',
+    className: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25',
+    icon: Ban,
+    pulse: false,
+  },
+  CANCELLED: {
+    label: 'Manually Stopped',
+    className: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25',
     icon: Ban,
     pulse: false,
   },

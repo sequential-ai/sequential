@@ -13,6 +13,9 @@ router.get("/", protectOrApiKey, tasksController.getTasks);
 // Get task status
 router.get("/:id", protectOrApiKey, tasksController.getTaskStatus);
 
+// Cancel a running task
+router.post("/:id/cancel", protectOrApiKey, tasksController.cancelTask);
+
 // Stream task events
 router.get("/:id/stream", protectOrApiKey, streamController.streamTaskEvents);
 

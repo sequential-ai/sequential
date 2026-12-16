@@ -222,6 +222,7 @@ export default function Playground() {
 
     // Execution State
     const [isRunning, setIsRunning] = useState(false)
+    const [isCanceling, setIsCanceling] = useState(false)
     const [currentResult, setCurrentResult] = useState(null)
     const [executionStep, setExecutionStep] = useState('')
     const [activeTaskId, setActiveTaskId] = useState(null)
@@ -661,6 +662,43 @@ export default function Playground() {
         }
     }
 
+    // Cancel a running task
+    const handleCancelTask = async () => {
+        if (!activeTaskId || isCanceling) return
+        setIsCanceling(true)
+        try {
+            await api.cancelTask(activeTaskId)
+            const stoppedResult = {
+                id: activeTaskId,
+                category: 'task',
+                query: prompt,
+                status: 'CANCELED',
+                error: 'Manually stopped by user',
+                run: {
+                    run_id: activeTaskId,
+                    status: 'CANCELED',
+                    mode,
+                    error: 'Manually stopped by user',
+                },
+                output: {
+                    type: 'markdown',
+                    content: '### Task Manually Stopped\n\nExecution was stopped by the user.',
+                },
+            }
+            setCurrentResult(stoppedResult)
+            setHistoryList((prev) => {
+                const filtered = prev.filter((item) => item.id !== activeTaskId)
+                return [stoppedResult, ...filtered]
+            })
+            setIsRunning(false)
+            setExecutionStep('')
+        } catch (err) {
+            console.error('Failed to cancel task:', err)
+        } finally {
+            setIsCanceling(false)
+        }
+    }
+
     // Keyboard shortcut Ctrl+Enter / Cmd+Enter
     const handleKeyDown = (e) => {
         if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
@@ -704,6 +742,7 @@ export default function Playground() {
         similarityThreshold,
         extractRelations,
         isRunning,
+        isCanceling,
         currentResult,
         isOutputCopied,
         outputFormat,
@@ -738,6 +777,7 @@ export default function Playground() {
     const playgroundHandlers = {
         handleKeyDown,
         handleRunTask,
+        handleCancelTask,
         handleCopyCurrentOutput,
     }
 
