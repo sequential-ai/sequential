@@ -415,6 +415,7 @@ const worker = new Worker(
       const maxIterations = mode === "DEEP" ? 4 : mode === "STANDARD" ? 2 : 1;
       
       console.log(`[Task ${taskId}] Starting EVALUATE job (Iteration: ${currentIteration}/${maxIterations})...`);
+      EventMapper.mapWorkerStarted(taskId, 'evaluate', { iteration: currentIteration, maxIterations });
       const run = await createWorkerRun(taskId, "EVALUATE", "openrouter", "gpt-4o-mini", { query: mainQuery, iteration: currentIteration });
       try {
         const taskEvidences = await prisma.taskEvidence.findMany({ where: { taskId, organizationId } });
@@ -435,6 +436,7 @@ const worker = new Worker(
         await completeWorkerRun(run.id, result, cost, result.usage);
         
         const subqueries = result.subQueries || [];
+        EventMapper.mapWorkerCompleted(taskId, 'evaluate', { status: 'success', gapsFound: subqueries.length });
         
         // Adaptive branching logic
         if (subqueries.length > 0 && currentIteration < maxIterations) {
@@ -473,6 +475,7 @@ const worker = new Worker(
 
     else if (job.name === "VERIFY") {
       console.log(`[Task ${taskId}] Starting VERIFY job for cross-source verification...`);
+      EventMapper.mapWorkerStarted(taskId, 'verify', { claimsCount: job.data?.claims?.length || 0 });
       const run = await createWorkerRun(taskId, "VERIFY", "openrouter", "gpt-4o-mini", { query: mainQuery });
       try {
         const { claims, sources } = job.data;
@@ -496,6 +499,7 @@ const worker = new Worker(
         // Update task with verification stats
         const verificationStats = VerificationWorker.aggregateVerifications(result.verifications);
         console.log(`[Task ${taskId}] Verification stats: ${JSON.stringify(verificationStats)}`);
+        EventMapper.mapWorkerCompleted(taskId, 'verify', { status: 'success', stats: verificationStats });
 
         // Proceed to synthesis with verified claims
         await enqueueSynthesizeJob(taskId, organizationId, mainQuery, taskSpec, responseFormat);
@@ -585,7 +589,7 @@ const worker = new Worker(
             seenImgUrls.add(img.url);
             return true;
           })
-          .slice(0, 4);
+          .slice(0, 6);
         console.log(`[Task ${taskId}] Extracted ${relevantImages.length} query-aligned image(s) for synthesis`);
 
         EventMapper.mapWorkerStarted(taskId, 'synthesis', {

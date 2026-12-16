@@ -39,10 +39,12 @@ export default function PlaygroundHistory({
 
                 <div className="divide-y divide-zinc-200 dark:divide-zinc-800/80 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
                     {historyList
-                        .filter((item) =>
-                            item.query.toLowerCase().includes(historySearch.toLowerCase()) ||
-                            item.id.toLowerCase().includes(historySearch.toLowerCase())
-                        )
+                        .filter((item) => {
+                            const search = (historySearch || '').toLowerCase()
+                            const q = String(item?.query || item?.url || '').toLowerCase()
+                            const id = String(item?.id || '').toLowerCase()
+                            return q.includes(search) || id.includes(search)
+                        })
                         .map((item) => {
                             // Support both the new { run, output } envelope and old flat shape
                             const run = item.run

@@ -37,7 +37,7 @@ function tokenize(text) {
  * Extracts Markdown images `![alt](url)` from scraped content,
  * filters out icons/tracking pixels/SVGs, and ranks by query alignment.
  */
-function extractRelevantImages(scrapeRuns = [], mainQuery = "", maxImages = 4) {
+function extractRelevantImages(scrapeRuns = [], mainQuery = "", maxImages = 6) {
   const queryTokens = new Set(tokenize(mainQuery));
   const candidates = [];
   const seenUrls = new Set();
@@ -76,20 +76,37 @@ function extractRelevantImages(scrapeRuns = [], mainQuery = "", maxImages = 4) {
       const score = overlap * 2 + altBonus;
 
       if (overlap > 0 || alt.length >= 12) {
+        let domain = "";
+        try {
+          domain = new URL(sourceUrl || url).hostname.replace(/^www\./, "");
+        } catch {
+          domain = "";
+        }
         candidates.push({
           url,
           alt: alt || "Reference visual",
           sourceUrl,
+          domain,
           score,
         });
       }
     }
   }
 
-  return candidates
-    .sort((a, b) => b.score - a.score)
-    .slice(0, maxImages)
-    .map(({ url, alt, sourceUrl }) => ({ url, alt, sourceUrl }));
+  candidates.sort((a, b) => b.score - a.score);
+
+  // Enforce domain diversity (max 2 per domain) so multiple sources contribute visuals
+  const selected = [];
+  const domainCounts = {};
+  for (const c of candidates) {
+    if (selected.length >= maxImages) break;
+    const d = c.domain || "unknown";
+    if ((domainCounts[d] || 0) < 2) {
+      selected.push({ url: c.url, alt: c.alt, sourceUrl: c.sourceUrl });
+      domainCounts[d] = (domainCounts[d] || 0) + 1;
+    }
+  }
+  return selected;
 }
 
 module.exports = {

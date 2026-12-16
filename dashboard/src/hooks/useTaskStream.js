@@ -8,6 +8,7 @@ const INITIAL_STAGES = {
   search: { status: 'pending', startedAt: null, completedAt: null },
   scraping: { status: 'pending', startedAt: null, completedAt: null },
   extraction: { status: 'pending', startedAt: null, completedAt: null },
+  evaluation: { status: 'pending', startedAt: null, completedAt: null },
   synthesis: { status: 'pending', startedAt: null, completedAt: null },
 }
 
@@ -34,6 +35,7 @@ function createInitialState() {
       search: { ...INITIAL_STAGES.search },
       scraping: { ...INITIAL_STAGES.scraping },
       extraction: { ...INITIAL_STAGES.extraction },
+      evaluation: { ...INITIAL_STAGES.evaluation },
       synthesis: { ...INITIAL_STAGES.synthesis },
     },
     subQueries: [],
@@ -104,8 +106,12 @@ function reduceEvent(prev, eventData) {
       } else if (workerId === 'extract') {
         if (next.stages.scraping.status === 'active') markStage('scraping', 'completed')
         markStage('extraction', 'active')
+      } else if (workerId === 'evaluate' || workerId === 'verify') {
+        if (next.stages.extraction.status === 'active') markStage('extraction', 'completed')
+        markStage('evaluation', 'active')
       } else if (workerId === 'synthesis') {
         if (next.stages.extraction.status === 'active') markStage('extraction', 'completed')
+        if (next.stages.evaluation.status === 'active') markStage('evaluation', 'completed')
         markStage('synthesis', 'active')
       }
       break
@@ -130,6 +136,8 @@ function reduceEvent(prev, eventData) {
         markStage('scraping', 'completed')
       } else if (workerId === 'extract') {
         markStage('extraction', 'completed')
+      } else if (workerId === 'evaluate' || workerId === 'verify') {
+        markStage('evaluation', 'completed')
       } else if (workerId === 'synthesis') {
         markStage('synthesis', 'completed')
       }
@@ -144,6 +152,7 @@ function reduceEvent(prev, eventData) {
       } else if (workerId === 'search') markStage('search', 'failed')
       else if (workerId === 'scraper') markStage('scraping', 'failed')
       else if (workerId === 'extract') markStage('extraction', 'failed')
+      else if (workerId === 'evaluate' || workerId === 'verify') markStage('evaluation', 'failed')
       else if (workerId === 'synthesis') {
         markStage('synthesis', 'failed')
         next.status = 'failed'
@@ -310,11 +319,24 @@ export function useTaskStream(taskId, { enabled = true, onComplete, onError } = 
           if (st === 'COMPLETED' || st === 'FAILED' || st === 'CANCELED') {
             finished = true
             clearInterval(pollTimer)
-            setStreamState((prev) => ({
-              ...prev,
-              status: st === 'COMPLETED' ? 'completed' : 'failed',
-              error: taskData?.error || taskData?.run?.error || prev.error || (st === 'FAILED' ? 'Task execution failed' : null),
-            }))
+            setStreamState((prev) => {
+              const completedStages = { ...prev.stages }
+              if (st === 'COMPLETED') {
+                Object.keys(completedStages).forEach((k) => {
+                  completedStages[k] = {
+                    ...completedStages[k],
+                    status: 'completed',
+                    completedAt: completedStages[k]?.completedAt || new Date().toISOString(),
+                  }
+                })
+              }
+              return {
+                ...prev,
+                status: st === 'COMPLETED' ? 'completed' : 'failed',
+                stages: completedStages,
+                error: taskData?.error || taskData?.run?.error || prev.error || (st === 'FAILED' ? 'Task execution failed' : null),
+              }
+            })
             onCompleteRef.current?.({ status: st, taskData })
           }
         } catch (err) {
@@ -405,10 +427,23 @@ export function useTaskStream(taskId, { enabled = true, onComplete, onError } = 
                     if (st === 'COMPLETED' || st === 'FAILED' || st === 'CANCELED') {
                       finished = true
                       if (pollTimer) clearInterval(pollTimer)
-                      setStreamState((prev) => ({
-                        ...prev,
-                        status: st === 'COMPLETED' ? 'completed' : 'failed',
-                      }))
+                      setStreamState((prev) => {
+                        const completedStages = { ...prev.stages }
+                        if (st === 'COMPLETED') {
+                          Object.keys(completedStages).forEach((k) => {
+                            completedStages[k] = {
+                              ...completedStages[k],
+                              status: 'completed',
+                              completedAt: completedStages[k]?.completedAt || new Date().toISOString(),
+                            }
+                          })
+                        }
+                        return {
+                          ...prev,
+                          status: st === 'COMPLETED' ? 'completed' : 'failed',
+                          stages: completedStages,
+                        }
+                      })
                       onCompleteRef.current?.({ status: st, taskData: res.data })
                     }
                   } catch { /* ignore */ }

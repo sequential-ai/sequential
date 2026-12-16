@@ -61,7 +61,7 @@ export function SourceFavicon({ url, domain, className = 'w-4 h-4' }) {
   )
 }
 
-function StageNode({ index, status }) {
+function StageNode({ status }) {
   if (status === 'completed') {
     return (
       <div className="w-6 h-6 rounded-full bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center shrink-0">
@@ -71,8 +71,8 @@ function StageNode({ index, status }) {
   }
   if (status === 'active') {
     return (
-      <div className="w-6 h-6 rounded-full bg-primary/15 border border-primary/50 flex items-center justify-center shrink-0">
-        <Loader2 className="h-3.5 w-3.5 text-primary animate-spin" />
+      <div className="w-6 h-6 rounded-full bg-zinc-200/70 dark:bg-zinc-800 border border-zinc-400 dark:border-zinc-600 flex items-center justify-center shrink-0">
+        <Loader2 className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-200 animate-spin" />
       </div>
     )
   }
@@ -85,7 +85,7 @@ function StageNode({ index, status }) {
   }
   return (
     <div className="w-6 h-6 rounded-full bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 flex items-center justify-center shrink-0">
-      <span className="text-[10px] font-mono font-semibold text-zinc-500">{index + 1}</span>
+      <span className="w-1.5 h-1.5 rounded-full bg-zinc-400 dark:bg-zinc-600" />
     </div>
   )
 }
@@ -100,7 +100,7 @@ function SourceStatusBadge({ status }) {
       )
     case 'fetching':
       return (
-        <Badge variant="outline" className="text-[10px] font-mono text-primary border-primary/30 bg-primary/10 gap-1">
+        <Badge variant="outline" className="text-[10px] font-mono text-zinc-600 dark:text-zinc-300 border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800/70 gap-1">
           <Loader2 className="h-2.5 w-2.5 animate-spin" /> Fetching
         </Badge>
       )
@@ -141,6 +141,11 @@ const STAGE_DEFS = [
     subtitle: 'Extracting verified claims and scoring source confidence',
   },
   {
+    key: 'evaluation',
+    title: 'Gap Evaluation & Verification',
+    subtitle: 'Checking evidence coverage and verifying cross-source claims',
+  },
+  {
     key: 'synthesis',
     title: 'Synthesis & Quality Guardrails',
     subtitle: 'Compiling structured report and validating citations',
@@ -178,6 +183,7 @@ export default function TaskExecutionProgress({
     search: false,
     scraping: false,
     extraction: false,
+    evaluation: false,
     synthesis: false,
   })
   const [userToggled, setUserToggled] = useState({})
@@ -272,8 +278,8 @@ export default function TaskExecutionProgress({
               <AlertOctagon className="h-4 w-4 text-rose-500 shrink-0" />
             ) : isRunning ? (
               <span className="relative flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary" />
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-zinc-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-zinc-700 dark:bg-zinc-200" />
               </span>
             ) : (
               <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
@@ -299,25 +305,25 @@ export default function TaskExecutionProgress({
 
           <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
             <span className="flex items-center gap-1">
-              <Clock className="h-3 w-3 text-primary" />
+              <Clock className="h-3 w-3 text-zinc-500 dark:text-zinc-400" />
               {(displayDuration / 1000).toFixed(1)}s
             </span>
             <span className="flex items-center gap-1">
-              <Globe className="h-3 w-3 text-sky-500" />
+              <Globe className="h-3 w-3 text-zinc-500 dark:text-zinc-400" />
               {fetchedCount}/{sources.length} sources
             </span>
             <span className="flex items-center gap-1">
-              <Layers className="h-3 w-3 text-violet-500" />
+              <Layers className="h-3 w-3 text-zinc-500 dark:text-zinc-400" />
               {metrics.factsFound || facts.length} facts
             </span>
             {metrics.tokens > 0 && (
               <span className="flex items-center gap-1">
-                <Cpu className="h-3 w-3 text-amber-500" />
+                <Cpu className="h-3 w-3 text-zinc-500 dark:text-zinc-400" />
                 {metrics.tokens.toLocaleString()} tok
               </span>
             )}
             {metrics.cost > 0 && (
-              <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+              <span className="flex items-center gap-1 text-zinc-700 dark:text-zinc-200">
                 <Coins className="h-3 w-3" />
                 ${Number(metrics.cost).toFixed(4)}
               </span>
@@ -329,7 +335,7 @@ export default function TaskExecutionProgress({
         <div className="h-1.5 w-full rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
           <div
             className={`h-full rounded-full transition-all duration-300 ${
-              hasFailed ? 'bg-rose-500' : isRunning ? 'bg-primary' : 'bg-emerald-500'
+              hasFailed ? 'bg-rose-500' : isRunning ? 'bg-zinc-700 dark:bg-zinc-300' : 'bg-emerald-500'
             }`}
             style={{ width: `${hasFailed ? Math.max(progressPct, 15) : isRunning ? Math.max(progressPct, 8) : 100}%` }}
           />
@@ -345,7 +351,8 @@ export default function TaskExecutionProgress({
       {/* 5-Stage Timeline Accordion Stepper */}
       <div className="relative space-y-2.5">
         {STAGE_DEFS.map((stage, idx) => {
-          const st = stages[stage.key]?.status || 'pending'
+          const rawStatus = stages[stage.key]?.status || 'pending'
+          const st = !isRunning && !hasFailed && rawStatus === 'active' ? 'completed' : rawStatus
           const isOpen = Boolean(expandedStages[stage.key])
           const isLast = idx === STAGE_DEFS.length - 1
 
@@ -360,6 +367,8 @@ export default function TaskExecutionProgress({
               : `${fetchedCount}/${sources.length} fetched`
           } else if (stage.key === 'extraction' && (facts.length > 0 || metrics.factsFound > 0)) {
             countBadge = `${Math.max(facts.length, metrics.factsFound || 0)} facts`
+          } else if (stage.key === 'evaluation' && st === 'completed') {
+            countBadge = 'Verified'
           } else if (stage.key === 'synthesis' && guardrails.length > 0) {
             countBadge = `${guardrails.length} checks`
           }
@@ -372,7 +381,7 @@ export default function TaskExecutionProgress({
             >
               {/* Vertical Connector Rail */}
               <div className="flex flex-col items-center pt-3">
-                <StageNode index={idx} status={st} />
+                <StageNode status={st} />
                 {!isLast && (
                   <div
                     className={`w-px flex-1 mt-1.5 ${
@@ -392,7 +401,7 @@ export default function TaskExecutionProgress({
                   st === 'failed'
                     ? 'border-rose-500/40 bg-rose-500/[0.03] dark:bg-rose-950/15'
                     : st === 'active'
-                      ? 'border-primary/40 bg-primary/[0.02] dark:bg-primary/[0.04]'
+                      ? 'border-zinc-400 dark:border-zinc-600 bg-zinc-50/70 dark:bg-zinc-900/60'
                       : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/40'
                 }`}
               >
@@ -441,7 +450,7 @@ export default function TaskExecutionProgress({
                                 key={sqIdx}
                                 className="p-2.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60 flex items-start gap-2.5"
                               >
-                                <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-primary/10 text-primary shrink-0">
+                                <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-zinc-200/70 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 shrink-0">
                                   Q{sqIdx + 1}
                                 </span>
                                 <div className="min-w-0 space-y-0.5">
@@ -472,7 +481,7 @@ export default function TaskExecutionProgress({
                           <div className="flex flex-wrap gap-1.5">
                             {searchQueries.map((sq, i) => (
                               <Badge key={i} variant="outline" className="text-[10px] font-mono gap-1 py-0.5">
-                                <Search className="h-2.5 w-2.5 text-primary" />
+                                <Search className="h-2.5 w-2.5 text-zinc-500" />
                                 <span className="truncate max-w-[260px]">{sq.query}</span>
                               </Badge>
                             ))}
@@ -505,14 +514,14 @@ export default function TaskExecutionProgress({
                               >
                                 <div className="flex items-start gap-2.5 min-w-0">
                                   <div className="mt-0.5 p-1 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shrink-0">
-                                    <SourceFavicon url={src.url} domain={src.domain} className="w-4 h-4" />
+                                    <SourceFavicon url={src.url} domain={src.domain} className="w-5 h-5" />
                                   </div>
                                   <div className="min-w-0 space-y-0.5">
                                     <a
                                       href={src.url}
                                       target="_blank"
                                       rel="noreferrer"
-                                      className="flex items-center gap-1.5 text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:text-primary dark:hover:text-primary transition-colors group"
+                                      className="flex items-center gap-1.5 text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white transition-colors group"
                                     >
                                       <span className="truncate">{src.title || src.domain || src.url}</span>
                                       <ExternalLink className="h-3 w-3 shrink-0 opacity-60 group-hover:opacity-100" />
@@ -554,12 +563,12 @@ export default function TaskExecutionProgress({
                               return (
                                 <div
                                   key={fact.id || factIdx}
-                                  className="p-2.5 rounded-lg border border-zinc-200 dark:border-zinc-800 border-l-2 border-l-primary/60 bg-zinc-50/70 dark:bg-zinc-950/60 space-y-1"
+                                  className="p-2.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60 space-y-1.5"
                                 >
                                   <div className="flex items-center justify-between gap-2">
-                                    <div className="flex items-center gap-1.5 min-w-0">
+                                    <div className="flex items-center gap-2 min-w-0">
                                       {fact.sourceUrl && (
-                                        <SourceFavicon url={fact.sourceUrl} domain={srcDomain} className="w-3.5 h-3.5" />
+                                        <SourceFavicon url={fact.sourceUrl} domain={srcDomain} className="w-5 h-5" />
                                       )}
                                       <span className="text-[10px] font-mono text-zinc-500 truncate">
                                         {srcDomain || fact.sourceId || `Fact #${factIdx + 1}`}
@@ -601,7 +610,22 @@ export default function TaskExecutionProgress({
                       </div>
                     )}
 
-                    {/* Stage 5: Synthesis & Guardrails */}
+                    {/* Stage 5: Gap Evaluation & Verification */}
+                    {stage.key === 'evaluation' && (
+                      <div className="space-y-1.5">
+                        <p className="text-[11px] font-mono text-zinc-400">
+                          {st === 'failed'
+                            ? 'Evaluation failed.'
+                            : st === 'active'
+                              ? 'Evaluating evidence gaps and verifying cross-source claims...'
+                              : st === 'completed'
+                                ? 'Evidence coverage evaluated and claims verified.'
+                                : 'Waiting for fact extraction...'}
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Stage 6: Synthesis & Guardrails */}
                     {stage.key === 'synthesis' && (
                       <div className="space-y-2">
                         {guardrails.length > 0 ? (

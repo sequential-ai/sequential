@@ -164,6 +164,10 @@ const getTaskStatus = async (req, res) => {
     });
     let basis;
     if (includeTrace && task.status === "COMPLETED") {
+      const fallbackReasoning =
+        taskSources.length > 0
+          ? `Synthesized from ${taskSources.length} verified sources and ${evidences.length} extracted evidence claims for "${task.query}".`
+          : `Synthesized research findings for "${task.query}".`;
       basis = [
         {
           field: "output",
@@ -172,7 +176,7 @@ const getTaskStatus = async (req, res) => {
             url: src.url || null,
             excerpts: Array.isArray(src.excerpts) ? src.excerpts : [],
           })),
-          reasoning: task.execution?.synthesisReasoning || null,
+          reasoning: task.execution?.synthesisReasoning || fallbackReasoning,
           confidence: task.execution?.confidence ?? 0.9,
         },
       ];

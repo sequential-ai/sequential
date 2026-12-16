@@ -43,9 +43,9 @@ function BasisBlock({ basis }) {
     }
 
     return (
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-4 sm:p-5 space-y-4">
-            {/* Top Header: BASIS + Confidence */}
-            <div className="flex items-center justify-between gap-4">
+        <div className="space-y-2">
+            {/* Top Header Outside Card: BASIS + Confidence */}
+            <div className="flex items-center justify-between gap-4 px-0.5">
                 <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                     BASIS
                 </span>
@@ -55,71 +55,80 @@ function BasisBlock({ basis }) {
                 </span>
             </div>
 
-            {/* Reasoning Summary */}
-            {basis.map((b, bi) =>
-                b.reasoning ? (
-                    <p key={bi} className="text-xs sm:text-[13px] text-zinc-700 dark:text-zinc-300 leading-relaxed">
-                        {b.reasoning}
-                    </p>
-                ) : null
-            )}
+            <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-4 sm:p-5 space-y-4">
+                {/* Reasoning Summary (Always visible even when collapsed) */}
+                {basis.map((b, bi) =>
+                    b.reasoning ? (
+                        <p key={bi} className="text-xs sm:text-[13px] text-zinc-700 dark:text-zinc-300 leading-relaxed">
+                            {b.reasoning}
+                        </p>
+                    ) : null
+                )}
 
-            {/* Logo Strip + Collapse/Expand Toggle */}
-            {uniqueCitations.length > 0 && (
-                <div className="flex items-center justify-between pt-1">
-                    <div className="flex items-center -space-x-1.5">
-                        {uniqueCitations.slice(0, 6).map((cite, idx) => (
-                            <div key={idx} className="ring-2 ring-white dark:ring-[#111113] rounded-full">
-                                <SourceFavicon url={cite.url} className="w-5 h-5" />
+                {/* Larger Logo Strip + Collapse/Expand Toggle */}
+                {uniqueCitations.length > 0 && (
+                    <div className="flex items-center justify-between pt-1">
+                        <div className="flex items-center -space-x-2">
+                            {uniqueCitations.slice(0, 8).map((cite, idx) => (
+                                <a
+                                    key={idx}
+                                    href={cite.url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    title={cite.title || cite.url}
+                                    className="ring-2 ring-white dark:ring-[#111113] rounded-full hover:z-10 transition-transform hover:scale-110"
+                                >
+                                    <SourceFavicon url={cite.url} className="w-7 h-7" />
+                                </a>
+                            ))}
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => setExpanded((v) => !v)}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+                        >
+                            <span>{expanded ? 'Collapse' : `Expand (${uniqueCitations.length})`}</span>
+                            {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                        </button>
+                    </div>
+                )}
+
+                {/* Numbered Citations List */}
+                {expanded && uniqueCitations.length > 0 && (
+                    <div className="space-y-4 pt-3 border-t border-zinc-200/70 dark:border-zinc-800/70">
+                        {uniqueCitations.map((cite, ci) => (
+                            <div key={ci} className="flex items-start gap-3 text-xs">
+                                <span className="font-mono text-zinc-400 dark:text-zinc-500 pt-1 shrink-0">
+                                    [{ci + 1}]
+                                </span>
+                                <div className="min-w-0 flex-1 space-y-1">
+                                    <div className="flex items-center gap-2">
+                                        <SourceFavicon url={cite.url} className="w-5 h-5 shrink-0" />
+                                        <a
+                                            href={cite.url}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="font-semibold text-zinc-900 dark:text-zinc-100 hover:text-zinc-700 dark:hover:text-white transition-colors inline-flex items-center gap-1.5 truncate"
+                                        >
+                                            <span className="truncate">{cite.title || cite.url}</span>
+                                            <ExternalLink className="h-3 w-3 text-zinc-400 shrink-0" />
+                                        </a>
+                                    </div>
+                                    <div className="text-[11px] font-mono text-zinc-500 truncate pl-7">
+                                        {cite.url}
+                                    </div>
+                                    {cite.excerpts && cite.excerpts.length > 0 && (
+                                        <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed pl-7 line-clamp-4">
+                                            {cite.excerpts[0]}
+                                        </p>
+                                    )}
+                                </div>
                             </div>
                         ))}
                     </div>
-
-                    <button
-                        type="button"
-                        onClick={() => setExpanded((v) => !v)}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200 transition-colors cursor-pointer"
-                    >
-                        <span>{expanded ? 'Collapse' : `Expand (${uniqueCitations.length})`}</span>
-                        {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                    </button>
-                </div>
-            )}
-
-            {/* Numbered Citations List */}
-            {expanded && uniqueCitations.length > 0 && (
-                <div className="space-y-4 pt-2 border-t border-zinc-200/70 dark:border-zinc-800/70">
-                    {uniqueCitations.map((cite, ci) => (
-                        <div key={ci} className="flex items-start gap-3 text-xs">
-                            <span className="font-mono text-zinc-400 dark:text-zinc-500 pt-0.5 shrink-0">
-                                [{ci + 1}]
-                            </span>
-                            <div className="min-w-0 flex-1 space-y-1">
-                                <div className="flex items-center gap-2">
-                                    <SourceFavicon url={cite.url} className="w-4 h-4 shrink-0" />
-                                    <a
-                                        href={cite.url}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="font-semibold text-zinc-900 dark:text-zinc-100 hover:text-primary transition-colors inline-flex items-center gap-1.5 truncate"
-                                    >
-                                        <span className="truncate">{cite.title || cite.url}</span>
-                                        <ExternalLink className="h-3 w-3 text-zinc-400 shrink-0" />
-                                    </a>
-                                </div>
-                                <div className="text-[11px] font-mono text-zinc-500 truncate pl-6">
-                                    {cite.url}
-                                </div>
-                                {cite.excerpts && cite.excerpts.length > 0 && (
-                                    <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed pl-6 line-clamp-4">
-                                        {cite.excerpts[0]}
-                                    </p>
-                                )}
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            )}
+                )}
+            </div>
         </div>
     )
 }
@@ -378,6 +387,32 @@ export default function PlaygroundRightPane({
                                             h1: ({ node, ...props }) => <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-white mt-10 mb-6 tracking-tight leading-tight" {...props} />,
                                             h2: ({ node, ...props }) => <h2 className="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white mt-8 mb-5 tracking-tight" {...props} />,
                                             h3: ({ node, ...props }) => <h3 className="text-lg sm:text-xl font-semibold text-zinc-900 dark:text-white mt-6 mb-4 tracking-tight" {...props} />,
+                                            a: ({ node, href, children, ...props }) => {
+                                                if (href && href.startsWith('https://cite.sequential.local/')) {
+                                                    const idx = parseInt(href.split('/').pop(), 10) - 1
+                                                    const allCites = output?.basis?.[0]?.citations || currentResult?.sources || []
+                                                    const cite = allCites[idx]
+                                                    if (cite?.url) {
+                                                        return (
+                                                            <a
+                                                                href={cite.url}
+                                                                target="_blank"
+                                                                rel="noreferrer"
+                                                                title={cite.title || cite.url}
+                                                                className="inline-flex items-center gap-1 mx-0.5 px-1.5 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800/90 border border-zinc-200 dark:border-zinc-700 text-[11px] font-mono text-zinc-700 dark:text-zinc-200 hover:border-zinc-400 dark:hover:border-zinc-500 no-underline align-baseline transition-colors"
+                                                            >
+                                                                <SourceFavicon url={cite.url} className="w-3.5 h-3.5" />
+                                                                <span>[{idx + 1}]</span>
+                                                            </a>
+                                                        )
+                                                    }
+                                                }
+                                                return (
+                                                    <a href={href} target="_blank" rel="noreferrer" {...props}>
+                                                        {children}
+                                                    </a>
+                                                )
+                                            },
                                             img: ({ node, src, alt, ...props }) => (
                                                 <figure className="my-5 rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60">
                                                     <img
@@ -401,7 +436,17 @@ export default function PlaygroundRightPane({
                                             ),
                                         }}
                                     >
-                                        {output?.content || ''}
+                                        {(() => {
+                                            const raw = output?.content || ''
+                                            const allCites = output?.basis?.[0]?.citations || currentResult?.sources || []
+                                            if (!allCites.length) return raw
+                                            return raw.replace(/\[(\d+)\](?!\()/g, (m, num) => {
+                                                const n = parseInt(num, 10)
+                                                return n >= 1 && n <= allCites.length
+                                                    ? `[${n}](https://cite.sequential.local/${n})`
+                                                    : m
+                                            })
+                                        })()}
                                     </ReactMarkdown>
                                 </div>
 
