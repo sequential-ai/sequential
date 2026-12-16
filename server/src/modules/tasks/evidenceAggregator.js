@@ -6,7 +6,7 @@ class EvidenceAggregator {
    * @param {Array<Object>} taskEvidences 
    * @returns {Array<Object>}
    */
-  static async aggregate(taskEvidences) {
+  static async aggregate(taskEvidences, mode = 'STANDARD') {
     if (!Array.isArray(taskEvidences)) return [];
 
     // 1. Filter out LOW relevance
@@ -48,7 +48,7 @@ class EvidenceAggregator {
     }
 
     // 5. Apply source balancing (keep existing logic)
-    const finalBalancedFacts = this.balanceBySource(aggregated);
+    const finalBalancedFacts = this.balanceBySource(aggregated, mode);
 
     return finalBalancedFacts;
   }
@@ -98,7 +98,9 @@ class EvidenceAggregator {
   /**
    * Balance facts by source to ensure diversity
    */
-  static balanceBySource(aggregated) {
+  static balanceBySource(aggregated, mode = 'STANDARD') {
+    const modeCaps = { FAST: 35, STANDARD: 65, DEEP: 120 };
+    const MAX_FACTS = modeCaps[String(mode).toUpperCase()] || 65;
     // Group aggregated facts by their primary source
     const factsBySource = {};
     for (const group of aggregated) {
@@ -114,7 +116,6 @@ class EvidenceAggregator {
 
     // Round-robin selection to ensure diversity
     const finalBalancedFacts = [];
-    const MAX_FACTS = 50;
     const sources = Object.keys(factsBySource);
     let round = 0;
     let addedInRound = true;

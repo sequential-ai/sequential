@@ -419,7 +419,7 @@ const worker = new Worker(
       try {
         const taskEvidences = await prisma.taskEvidence.findMany({ where: { taskId, organizationId } });
         const EvidenceAggregator = require("../modules/tasks/evidenceAggregator");
-        const aggregatedFacts = await EvidenceAggregator.aggregate(taskEvidences);
+        const aggregatedFacts = await EvidenceAggregator.aggregate(taskEvidences, mode);
 
         const evaluator = new EvaluateWorker({ mode });
         const result = await evaluator.execute(taskId, {
@@ -522,7 +522,7 @@ const worker = new Worker(
         
         const EvidenceAggregator = require("../modules/tasks/evidenceAggregator");
         console.log(`[Task ${taskId}] Aggregating evidence...`);
-        const aggregatedFacts = await EvidenceAggregator.aggregate(taskEvidences);
+        const aggregatedFacts = await EvidenceAggregator.aggregate(taskEvidences, mode);
         
         console.log(`[Task ${taskId}] Aggregated ${aggregatedFacts.length} facts for synthesis`);
         

@@ -41,7 +41,7 @@ class QueryConstraintService {
     this.excludedTypePatterns = {
       large_incumbent: [/microsoft/i, /google/i, /amazon/i, /meta/i, /apple/i, /salesforce/i, /oracle/i, /ibm/i],
       generic_model: [/gpt/i, /claude/i, /gemini/i, /llama/i],
-      unrelated_automation: [/workato/i, /zapier/i, /ifttt/i/i]
+      unrelated_automation: [/workato/i, /zapier/i, /ifttt/i]
     };
   }
 

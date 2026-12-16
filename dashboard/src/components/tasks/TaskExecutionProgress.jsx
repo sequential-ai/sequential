@@ -565,11 +565,26 @@ export default function TaskExecutionProgress({
                                         {srcDomain || fact.sourceId || `Fact #${factIdx + 1}`}
                                       </span>
                                     </div>
-                                    {fact.confidence != null && (
-                                      <Badge variant="outline" className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 border-emerald-500/30 shrink-0">
-                                        {Math.round(fact.confidence * 100)}% conf
-                                      </Badge>
-                                    )}
+                                    {fact.confidence != null && (() => {
+                                      const c = fact.confidence
+                                      const num = typeof c === 'number' ? c : Number(c)
+                                      const isNumeric = !Number.isNaN(num) && String(c).trim() !== ''
+                                      const label = isNumeric
+                                        ? `${num <= 1 ? Math.round(num * 100) : Math.round(num)}% conf`
+                                        : String(c).toUpperCase()
+                                      const upper = String(c).toUpperCase()
+                                      const colorCls =
+                                        upper === 'LOW' || (isNumeric && (num <= 1 ? num < 0.5 : num < 50))
+                                          ? 'text-rose-600 dark:text-rose-400 border-rose-500/30'
+                                          : upper === 'MEDIUM' || (isNumeric && (num <= 1 ? num < 0.75 : num < 75))
+                                            ? 'text-amber-600 dark:text-amber-400 border-amber-500/30'
+                                            : 'text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+                                      return (
+                                        <Badge variant="outline" className={`text-[10px] font-mono shrink-0 ${colorCls}`}>
+                                          {label}
+                                        </Badge>
+                                      )
+                                    })()}
                                   </div>
                                   <p className="text-xs text-zinc-800 dark:text-zinc-200 leading-relaxed">
                                     {fact.claim}

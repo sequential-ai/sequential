@@ -8,9 +8,9 @@ class EvidenceSelectionService {
   constructor() {
     // Mode-specific evidence budgets
     this.modeBudgets = {
-      'FAST': 15,
-      'STANDARD': 30,
-      'DEEP': 50
+      'FAST': 25,
+      'STANDARD': 45,
+      'DEEP': 85
     };
 
     // Scoring weights for evidence ranking
