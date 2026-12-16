@@ -46,11 +46,27 @@ class SourceQualityService {
       'finance': ['sec.gov', 'investor.gov', 'morningstar.com', 'yahoo.com', 'marketwatch.com']
     };
 
-    // Suspicious patterns
+    // Suspicious, social-media repost, and generic archive patterns
     this.suspiciousPatterns = [
       /bit\.ly/, /tinyurl\.com/, /short\.link/,
       /-blog\.spot\.com/, /wordpress\.com/, /medium\.com\/@/,
       /\.info$/, /\.xyz$/, /\.top$/, /\.tk$/
+    ];
+
+    this.socialMediaPatterns = [
+      /(^|\.)facebook\.com$/i,
+      /(^|\.)instagram\.com$/i,
+      /(^|\.)tiktok\.com$/i,
+      /(^|\.)pinterest\.com$/i,
+      /(^|\.)twitter\.com$/i,
+      /(^|\.)x\.com$/i,
+    ];
+
+    this.archiveIndexPatterns = [
+      /\/archive\/year\/\d{4}\/?$/i,
+      /\/(tag|category|topics?)\/[^/]+\/?$/i,
+      /\/multimedia\/images\/?$/i,
+      /\/page\/\d+\/?$/i,
     ];
 
     // Content patterns for primary source detection
@@ -138,10 +154,12 @@ class SourceQualityService {
     // Suspicious pattern penalty
     const suspiciousPenalty = this.getSuspiciousPenalty(url);
     factors.suspicious = suspiciousPenalty;
-    score -= suspiciousPenalty * 10; // -10% weight
+    score -= suspiciousPenalty * 45; // Strong deduction for social/archive/suspicious URLs
+
+    const normalizedScore = score / 100;
 
     return {
-      score: Math.max(0, Math.min(100, score)),
+      score: Math.max(0, Math.min(100, Math.round(normalizedScore * 100) / 100)),
       factors,
       domain,
       url,
@@ -427,13 +445,33 @@ class SourceQualityService {
   getSuspiciousPenalty(url) {
     if (!url) return 0;
 
+    let penalty = 0;
     for (const pattern of this.suspiciousPatterns) {
       if (pattern.test(url)) {
-        return 50; // High penalty
+        penalty = Math.max(penalty, 50);
       }
     }
 
-    return 0;
+    const domain = this.extractDomain(url);
+    if (domain && this.socialMediaPatterns.some((re) => re.test(domain))) {
+      penalty = Math.max(penalty, 60); // Strong penalty for social media reposts
+    }
+
+    if (this.archiveIndexPatterns.some((re) => re.test(url))) {
+      penalty = Math.max(penalty, 35); // Prefer deep article URLs over archive index pages
+    }
+
+    // Penalize old year paths (/2020/.. /2023/) relative to recent years
+    const currentYear = new Date().getFullYear();
+    const yearMatch = url.match(/\/(20\d{2})\//);
+    if (yearMatch) {
+      const urlYear = Number(yearMatch[1]);
+      if (urlYear <= currentYear - 3) {
+        penalty += 20;
+      }
+    }
+
+    return Math.min(100, penalty);
   }
 
   /**

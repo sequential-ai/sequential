@@ -34,6 +34,11 @@ class SubQueryWorker extends BaseWorker {
 
     console.log(`[SubQueryWorker] Using model: ${selectedModel} for planning`);
 
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentDate = now.toISOString().slice(0, 10);
+    const hasRecencyIntent = /\b(recent|latest|new|current|today|this year)\b/i.test(query);
+
     const result = await this.llm.run({
       model: selectedModel,
       temperature: input.temperature ?? 0.2,
@@ -50,7 +55,14 @@ class SubQueryWorker extends BaseWorker {
             {
               query: query.trim(),
               maxSubQueries: targetMax,
-              mode: this.mode
+              mode: this.mode,
+              currentDate,
+              currentYear,
+              ...(hasRecencyIntent
+                ? {
+                    recencyHint: `Prioritize ${currentYear} and ${currentYear - 1} discoveries/updates; avoid old archive index pages.`,
+                  }
+                : {}),
             }),
         },
       ],

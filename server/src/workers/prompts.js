@@ -205,7 +205,7 @@ Good decomposition:
 - Documentation
 - Regulations
 
-For "latest", "current", or "recent" requests, do not invent a year. Preserve the wording unless the user explicitly specifies a date or the runtime injects the current year.
+For "latest", "current", or "recent" requests, use the injected currentYear / currentDate from the user payload to target recent releases/articles (e.g., currentYear or currentYear-1), and prefer specific article URLs over generic archive index pages.
 
 Bad decomposition:
 - Three variations of the same search.
