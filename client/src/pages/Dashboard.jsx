@@ -1,11 +1,13 @@
 import { useUser, UserButton } from "@clerk/clerk-react";
 import { useEffect, useState } from "react";
 import axios from "axios";
+import MonitorsPanel from "../components/MonitorsPanel";
 
 export default function Dashboard() {
   const { user, isLoaded, isSignedIn } = useUser();
   const [syncStatus, setSyncStatus] = useState("Checking database...");
   const [dbUser, setDbUser] = useState(null);
+  const [activeTab, setActiveTab] = useState("overview");
 
   useEffect(() => {
     if (isLoaded && isSignedIn && user) {
@@ -58,8 +60,32 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900 p-8 font-sans">
-      <header className="flex justify-between items-center mb-8 border-b pb-4">
-        <h1 className="text-3xl font-bold text-indigo-600">Sequential Dashboard</h1>
+      <header className="flex justify-between items-center mb-6 border-b pb-4">
+        <div className="flex items-center gap-6">
+          <h1 className="text-3xl font-bold text-indigo-600">Sequential Dashboard</h1>
+          <nav className="flex gap-2">
+            <button
+              onClick={() => setActiveTab("overview")}
+              className={`px-3 py-1.5 rounded text-sm font-semibold ${
+                activeTab === "overview"
+                  ? "bg-indigo-600 text-white"
+                  : "bg-white text-gray-700 border hover:bg-gray-100"
+              }`}
+            >
+              Overview
+            </button>
+            <button
+              onClick={() => setActiveTab("monitors")}
+              className={`px-3 py-1.5 rounded text-sm font-semibold ${
+                activeTab === "monitors"
+                  ? "bg-indigo-600 text-white"
+                  : "bg-white text-gray-700 border hover:bg-gray-100"
+              }`}
+            >
+              Monitors
+            </button>
+          </nav>
+        </div>
         <div className="flex items-center gap-4">
           <span className="font-medium text-gray-700">Welcome, {user.firstName || 'User'}!</span>
           <UserButton afterSignOutUrl="/login" />
@@ -67,6 +93,10 @@ export default function Dashboard() {
       </header>
 
       <main className="max-w-6xl mx-auto space-y-6">
+        {activeTab === "monitors" ? (
+          <MonitorsPanel />
+        ) : (
+          <>
         <div className="bg-white shadow rounded-lg p-6 border-l-4 border-indigo-500">
           <h2 className="text-xl font-semibold mb-2">Synchronization Status</h2>
           <p className="text-gray-600 font-medium">{syncStatus}</p>
@@ -163,6 +193,8 @@ export default function Dashboard() {
             })}
 
           </div>
+        )}
+          </>
         )}
       </main>
     </div>

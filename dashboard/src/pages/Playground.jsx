@@ -207,8 +207,10 @@ export default function Playground() {
 
     // Monitor Specific States
     const [alertThreshold, setAlertThreshold] = useState('p99 > 250ms')
-    const [webhookUrl, setWebhookUrl] = useState('https://api.yourdomain.com/webhooks/alerts')
+    const [webhookUrl, setWebhookUrl] = useState('')
     const [pollingInterval, setPollingInterval] = useState('10 seconds')
+    const [activeMonitorId, setActiveMonitorId] = useState(null)
+    const monitorStreamAbortRef = useRef(null)
 
     // Memory Specific States
     const [namespace, setNamespace] = useState('prod-agents')
@@ -300,6 +302,11 @@ export default function Playground() {
         }
         setCurrentResult(null)
         setActiveTaskId(null)
+        setActiveMonitorId(null)
+        if (monitorStreamAbortRef.current) {
+            monitorStreamAbortRef.current.abort()
+            monitorStreamAbortRef.current = null
+        }
         resetStream()
     }, [normalizedCategory])
 
@@ -423,46 +430,176 @@ export default function Playground() {
                 }
             }
         } else if (normalizedCategory === 'monitor') {
-            setExecutionStep('Initiating telemetry stream listener...')
-            setTimeout(() => {
-                setExecutionStep('Evaluating p95/p99 anomaly threshold bounds...')
-            }, 500)
-            setTimeout(() => {
-                setExecutionStep('Piping real-time event telemetry...')
-            }, 1000)
-            setTimeout(() => {
-                const now = new Date().toISOString()
-                const generatedResult = {
-                    id: `mon_${Date.now().toString(36)}`,
-                    category: 'monitor',
-                    query: prompt,
-                    run: {
-                        run_id: `mon_${Date.now().toString(36)}`,
-                        status: 'ACTIVE',
-                        mode,
-                        processor: mode,
-                        metadata: { responseFormat: 'markdown', includeTrace: false },
-                        usage: { cost: 0.0014, tokens: { total: 1420 }, duration_ms: 40 },
-                        created_at: now,
-                        modified_at: now,
-                        completed_at: null,
-                    },
-                    output: {
-                        type: 'markdown',
-                        content: `### Active Stream Monitor: ${prompt}\n\nContinuous telemetry listener established. Verified **0 anomaly spikes** exceeding threshold \`${alertThreshold}\`.\n\n- **Target**: \`${prompt}\`\n- **Health Status**: 🟢 Healthy (SLA 99.99%)\n- **P95 Latency**: 36ms\n- **P99 Latency**: 48ms\n- **Webhook Dispatch**: \`${webhookUrl}\``,
-                        events: [
-                            { time: new Date().toLocaleTimeString() + '.892', status: '200 OK', latency: '32ms', note: 'Worker cluster ingress nominal' },
-                            { time: new Date().toLocaleTimeString() + '.410', status: '200 OK', latency: '44ms', note: 'SSL handshake valid (TLS 1.3)' },
-                            { time: new Date().toLocaleTimeString() + '.012', status: '200 OK', latency: '36ms', note: 'Database connection pool ACK' },
-                            { time: new Date(Date.now() - 1000).toLocaleTimeString() + '.650', status: '200 OK', latency: '39ms', note: 'Telemetry packet received' },
-                        ],
-                    },
+            try {
+                if (monitorStreamAbortRef.current) {
+                    monitorStreamAbortRef.current.abort()
+                    monitorStreamAbortRef.current = null
                 }
-                setCurrentResult(generatedResult)
-                setHistoryList([generatedResult, ...historyList])
+
+                setExecutionStep('Validating target URL & registering monitor...')
+
+                // Parse URL and optional instruction from prompt (e.g. "https://example.com - Extract price")
+                const trimmed = prompt.trim()
+                const urlMatch = trimmed.match(/https?:\/\/[^\s]+/i)
+                if (!urlMatch) {
+                    throw new Error('Please enter a valid http:// or https:// URL to monitor.')
+                }
+                const targetUrl = urlMatch[0]
+                const extraInstruction = trimmed.replace(targetUrl, '').replace(/^[\s\-:]+/, '').trim()
+
+                const intervalMap = {
+                    '10 seconds': 10000,
+                    '30 seconds': 30000,
+                    '1 minute': 60000,
+                    '5 minutes': 300000,
+                }
+                const intervalMs = intervalMap[pollingInterval] || 15000
+                const backendMode = mode === 'CRON' ? 'SCHEDULED' : 'CONTINUOUS'
+
+                let parsedSchema = null
+                if (isStructuredOutput && schemaTemplate) {
+                    try { parsedSchema = JSON.parse(schemaTemplate) } catch { /* ignore */ }
+                }
+
+                const useLlm = Boolean(extraInstruction || parsedSchema)
+                const extractionMode = useLlm ? 'LLM_SCHEMA' : 'FULL_TEXT'
+                const extractionConfig = useLlm
+                    ? { prompt: extraInstruction || 'Extract key structured fields.', schema: parsedSchema || undefined }
+                    : {}
+
+                const cleanWebhook = webhookUrl && /^https?:\/\//i.test(webhookUrl.trim())
+                    ? webhookUrl.trim()
+                    : undefined
+
+                const createRes = await api.createMonitor({
+                    name: `Monitor: ${new URL(targetUrl).hostname}`,
+                    url: targetUrl,
+                    mode: backendMode,
+                    targetType: 'AUTO',
+                    extractionMode,
+                    intervalMs,
+                    extractionConfig,
+                    webhookUrl: cleanWebhook,
+                    runImmediately: true,
+                })
+
+                const monitor = createRes.data?.data
+                if (!monitor?.id) {
+                    throw new Error('Failed to create monitor')
+                }
+                setActiveMonitorId(monitor.id)
+                setExecutionStep('Running initial fetch & subscribing to real-time SSE stream...')
+
+                const formatMonitorEnvelope = (mon, runs = [], latestSnap = null) => {
+                    const latestRun = runs[0] || null
+                    const totalCost = runs.reduce((acc, r) => acc + Number(r.cost || 0), 0)
+                    const totalTokens = runs.reduce((acc, r) => acc + Number(r.tokensUsed || 0), 0)
+                    const snapPreview = latestSnap?.data
+                        ? `\n\n#### Latest Extracted Snapshot\n\`\`\`json\n${JSON.stringify(latestSnap.data, null, 2)}\n\`\`\``
+                        : '\n\n_Waiting for first snapshot..._'
+
+                    return {
+                        id: mon.id,
+                        category: 'monitor',
+                        query: mon.url,
+                        run: {
+                            run_id: mon.id,
+                            status: mon.status,
+                            mode: mon.mode,
+                            processor: mon.extractionMode,
+                            metadata: { targetType: mon.targetType, intervalMs: mon.intervalMs },
+                            usage: {
+                                cost: Number(totalCost.toFixed(6)),
+                                tokens: { total: totalTokens },
+                                duration_ms: latestRun?.durationMs ?? null,
+                            },
+                            created_at: mon.createdAt,
+                            modified_at: mon.updatedAt,
+                            completed_at: null,
+                        },
+                        output: {
+                            type: 'markdown',
+                            content: `### Active Monitor: ${mon.url}\n\n- **Status**: ${mon.status}\n- **Mode**: \`${mon.mode}\` (every ${Math.round((mon.intervalMs || 15000) / 1000)}s)\n- **Extraction**: \`${mon.extractionMode}\`\n- **Webhook**: ${mon.webhookUrl ? `\`${mon.webhookUrl}\`` : 'None'}${snapPreview}`,
+                            events: runs.map((r) => ({
+                                time: new Date(r.startedAt).toLocaleTimeString(),
+                                status: r.httpStatus ? `${r.httpStatus} ${r.status}` : r.status,
+                                latency: r.durationMs != null ? `${r.durationMs}ms` : '-',
+                                note: r.errorMessage || (r.diff ? `Changed: ${JSON.stringify(r.diff.changed || r.diff.added)}` : `Run ${r.status}`),
+                            })),
+                        },
+                    }
+                }
+
+                // Poll briefly for initial run completion
+                let detail = monitor
+                let runs = []
+                let snapshots = []
+                for (let attempt = 0; attempt < 6; attempt++) {
+                    await new Promise((r) => setTimeout(r, 600))
+                    const detailRes = await api.getMonitor(monitor.id)
+                    detail = detailRes.data?.data || monitor
+                    runs = detail.runs || []
+                    snapshots = detail.snapshots || []
+                    if (runs.length > 0 && runs[0].status !== 'RUNNING') break
+                }
+
+                const initialEnvelope = formatMonitorEnvelope(detail, runs, snapshots[0])
+                setCurrentResult(initialEnvelope)
+                setHistoryList((prev) => [initialEnvelope, ...prev.filter((x) => x.id !== initialEnvelope.id)])
                 setIsRunning(false)
                 setExecutionStep('')
-            }, 1600)
+
+                // Subscribe to real-time SSE stream for live updates
+                const controller = new AbortController()
+                monitorStreamAbortRef.current = controller
+                const token = localStorage.getItem('seq-token')
+                const activeOrgId = localStorage.getItem('seq_active_org_id')
+                const streamHeaders = {}
+                if (token) streamHeaders.Authorization = `Bearer ${token}`
+                if (activeOrgId) streamHeaders['x-organization-id'] = activeOrgId
+
+                ;(async () => {
+                    try {
+                        const resp = await fetch(`http://localhost:5000/api/v1/monitors/${monitor.id}/stream`, {
+                            headers: streamHeaders,
+                            signal: controller.signal,
+                        })
+                        if (!resp.ok || !resp.body) return
+                        const reader = resp.body.getReader()
+                        const decoder = new TextDecoder()
+                        let buffer = ''
+                        while (true) {
+                            const { done, value } = await reader.read()
+                            if (done) break
+                            buffer += decoder.decode(value, { stream: true })
+                            const frames = buffer.split('\n\n')
+                            buffer = frames.pop() || ''
+                            for (const frame of frames) {
+                                if (!frame.includes('data: ')) continue
+                                try {
+                                    const detailRes = await api.getMonitor(monitor.id)
+                                    const d = detailRes.data?.data
+                                    if (d) {
+                                        setCurrentResult(formatMonitorEnvelope(d, d.runs || [], (d.snapshots || [])[0]))
+                                    }
+                                } catch { /* ignore */ }
+                            }
+                        }
+                    } catch { /* stream closed */ }
+                })()
+            } catch (err) {
+                console.error('Monitor run error:', err)
+                const msg = err.response?.data?.error || err.message || 'Failed to start monitor'
+                setCurrentResult({
+                    id: null,
+                    category: 'monitor',
+                    query: prompt,
+                    run: { status: 'FAILED', error: msg },
+                    output: { content: `### Monitor Error\n\n${msg}` },
+                })
+                setIsRunning(false)
+                setExecutionStep('')
+            }
         } else if (normalizedCategory === 'memory') {
             setExecutionStep(`Querying vector space in namespace [${namespace}]...`)
             setTimeout(() => {

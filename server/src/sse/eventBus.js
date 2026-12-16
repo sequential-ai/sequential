@@ -27,12 +27,18 @@ class EventBus {
    * Note: Persistence and sequence generation is now handled by ExecutionTimeline.
    */
   async publish(taskId, eventData) {
+    return this.publishChannel(`task-events:${taskId}`, eventData);
+  }
+
+  /**
+   * Publishes an event to an arbitrary Redis Pub/Sub channel.
+   */
+  async publishChannel(channel, eventData) {
     try {
-      const channel = `task-events:${taskId}`;
       await this.publisher.publish(channel, JSON.stringify(eventData));
       return eventData;
     } catch (error) {
-      console.error(`Error publishing event for task ${taskId}:`, error);
+      console.error(`Error publishing event on channel ${channel}:`, error);
       throw error;
     }
   }
@@ -41,8 +47,13 @@ class EventBus {
    * Subscribes to events for a specific task.
    */
   async subscribe(taskId, callback) {
-    const channel = `task-events:${taskId}`;
+    return this.subscribeChannel(`task-events:${taskId}`, callback);
+  }
 
+  /**
+   * Subscribes to events on an arbitrary Redis Pub/Sub channel.
+   */
+  async subscribeChannel(channel, callback) {
     if (!this.subscriptions.has(channel)) {
       this.subscriptions.set(channel, new Set());
       await this.subscriber.subscribe(channel);
@@ -50,7 +61,6 @@ class EventBus {
 
     this.subscriptions.get(channel).add(callback);
 
-    // Return an unsubscribe function
     return async () => {
       const callbacks = this.subscriptions.get(channel);
       if (callbacks) {

@@ -18,6 +18,8 @@ import AuditLogs from './pages/AuditLogs'
 import Webhooks from './pages/Webhooks'
 import Playground from './pages/Playground'
 import Monitor from './pages/Monitor'
+import MonitorHistory from './pages/MonitorHistory'
+import MonitorDetail from './pages/MonitorDetail'
 
 function PlaygroundRedirect() {
   const { tab } = useParams()
@@ -70,6 +72,8 @@ function App() {
         <Route path="playground/:tab" element={<Playground />} />
         <Route path="playground/:tab/:id" element={<Playground />} />
         <Route path="monitor" element={<Monitor />} />
+        <Route path="monitor/history" element={<MonitorHistory />} />
+        <Route path="monitor/:id" element={<MonitorDetail />} />
         <Route path="tasks/:id" element={<TaskDetail />} />
         <Route path="projects" element={<Projects />} />
         <Route path="api-keys" element={<ApiKeys />} />

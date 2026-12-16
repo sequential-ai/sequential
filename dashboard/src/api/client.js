@@ -47,6 +47,33 @@ export const api = {
     headers: apiKey ? { 'x-api-key': apiKey } : {}
   }),
 
+  // Monitors
+  getMonitors: (params = {}, apiKey) => client.get('/monitors', {
+    params,
+    headers: apiKey ? { 'x-api-key': apiKey } : {}
+  }),
+  createMonitor: (payload, apiKey) => client.post('/monitors', payload, {
+    headers: apiKey ? { 'x-api-key': apiKey } : {}
+  }),
+  getMonitor: (id, apiKey) => client.get(`/monitors/${id}`, {
+    headers: apiKey ? { 'x-api-key': apiKey } : {}
+  }),
+  getMonitorRuns: (id, apiKey) => client.get(`/monitors/${id}/runs`, {
+    headers: apiKey ? { 'x-api-key': apiKey } : {}
+  }),
+  pauseMonitor: (id, apiKey) => client.post(`/monitors/${id}/pause`, {}, {
+    headers: apiKey ? { 'x-api-key': apiKey } : {}
+  }),
+  resumeMonitor: (id, apiKey) => client.post(`/monitors/${id}/resume`, {}, {
+    headers: apiKey ? { 'x-api-key': apiKey } : {}
+  }),
+  triggerMonitor: (id, apiKey) => client.post(`/monitors/${id}/trigger`, {}, {
+    headers: apiKey ? { 'x-api-key': apiKey } : {}
+  }),
+  deleteMonitor: (id, apiKey) => client.delete(`/monitors/${id}`, {
+    headers: apiKey ? { 'x-api-key': apiKey } : {}
+  }),
+
   // Billing & Credits
   getBalance: () => client.get('/payments/balance'),
   addCredits: (amount, orgId) => client.post('/payments/add-credits', { amount, orgId }),
