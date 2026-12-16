@@ -531,7 +531,13 @@ class SourceQualityService {
    * Select top N sources with quality and diversity constraints
    */
   selectTopSources(sources, topN = 10, maxPerDomain = 3) {
-    const ranked = this.rankSources(sources);
+    const nonSocial = sources.filter((src) => {
+      const domain = this.extractDomain(src?.url || src);
+      return !domain || !this.socialMediaPatterns.some((re) => re.test(domain));
+    });
+    const pool = nonSocial.length >= Math.min(2, topN) ? nonSocial : sources;
+
+    const ranked = this.rankSources(pool);
     const diversified = this.applyDiversityConstraints(ranked, maxPerDomain);
     return diversified.slice(0, topN);
   }

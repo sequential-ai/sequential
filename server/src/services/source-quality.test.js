@@ -23,3 +23,18 @@ test("SourceQualityService penalizes social media reposts and archive index page
   assert.ok(socialRepost.factors.suspicious >= 60);
   assert.ok(archiveOld.factors.suspicious >= 35);
 });
+
+test("selectTopSources hard-filters social media URLs when non-social sources exist", () => {
+  const mixed = [
+    { url: "https://www.facebook.com/SpaceXdaily/posts/123", content: "Starship post" },
+    { url: "https://www.spacex.com/launches/starship-flight-15", content: "Official launch report" },
+    { url: "https://www.space.com/starship-flight-15", content: "Flight 15 coverage" },
+    { url: "https://x.com/spacex/status/999", content: "Launch tweet" },
+  ];
+
+  const selected = sourceQualityService.selectTopSources(mixed, 4, 2);
+  const selectedUrls = selected.map((s) => s.source.url);
+  assert.equal(selectedUrls.some((u) => new URL(u).hostname.includes("facebook.com")), false);
+  assert.equal(selectedUrls.some((u) => new URL(u).hostname === "x.com"), false);
+  assert.equal(selectedUrls.length, 2);
+});

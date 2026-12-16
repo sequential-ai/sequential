@@ -442,7 +442,7 @@ const worker = new Worker(
           await prisma.task.update({ where: { id: taskId }, data: { iteration: currentIteration + 1 } });
           
           // Prioritize and limit subqueries based on iteration
-          const prioritizedSubqueries = this.prioritizeSubqueries(subqueries, currentIteration, maxIterations);
+          const prioritizedSubqueries = prioritizeSubqueries(subqueries, currentIteration, maxIterations);
           
           for (const sq of prioritizedSubqueries) {
             await enqueueSearchJob(taskId, organizationId, mainQuery, sq.query, sq.purpose, mode, taskSpec);
@@ -526,7 +526,17 @@ const worker = new Worker(
         
         console.log(`[Task ${taskId}] Aggregated ${aggregatedFacts.length} facts for synthesis`);
         
-        const rawSources = [...new Set(aggregatedFacts.flatMap(f => f.sourceUrls || f.sources))];
+        const { UrlNormalizer } = require("../workers/search.utils");
+        const seenCanonicalUrls = new Set();
+        const rawSources = aggregatedFacts
+          .flatMap(f => f.sourceUrls || f.sources)
+          .filter((u) => {
+            if (!u || typeof u !== "string") return false;
+            const canon = UrlNormalizer.normalize(u).canonicalUrl.toLowerCase();
+            if (seenCanonicalUrls.has(canon)) return false;
+            seenCanonicalUrls.add(canon);
+            return true;
+          });
         console.log(`[Task ${taskId}] Processing ${rawSources.length} unique sources`);
         const processedSources = SourceManager.processSources(rawSources);
 
