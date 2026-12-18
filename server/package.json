@@ -2,8 +2,13 @@
   "name": "server",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "app.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
+    "start": "node app.js",
+    "build": "prisma generate",
     "dev": "nodemon app.js",
     "test": "node --test src/workers/*.test.js",
     "check:openrouter": "node \"src/workers/worker test scripts/check-openrouter.js\"",

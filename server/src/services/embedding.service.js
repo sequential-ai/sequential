@@ -1,4 +1,3 @@
-const fetch = require("node-fetch"); // Or use global fetch if Node 18+
 const cacheService = require("./cache.service");
 
 class EmbeddingService {

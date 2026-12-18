@@ -1,7 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { api } from '@/api/client'
-
-const API_BASE_URL = 'http://localhost:5000/api/v1'
+import { api, API_BASE_URL } from '@/api/client'
 
 const INITIAL_STAGES = {
   planning: { status: 'pending', startedAt: null, completedAt: null },

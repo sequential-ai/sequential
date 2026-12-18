@@ -1,6 +1,6 @@
 import { useUser, UserButton } from "@clerk/clerk-react";
 import { useEffect, useState } from "react";
-import axios from "axios";
+import { api } from "@/api/client";
 
 export default function Dashboard() {
   const { user, isLoaded, isSignedIn } = useUser();
@@ -12,9 +12,7 @@ export default function Dashboard() {
       const syncWithDatabase = async () => {
         try {
           // First, attempt to login to see if the user exists in our DB
-          const loginRes = await axios.post("http://localhost:5000/api/v1/auth/login", {
-            clerkUserId: user.id,
-          }).catch(err => err.response);
+          const loginRes = await api.login(user.id).catch(err => err.response);
 
           if (loginRes.status === 200) {
             setSyncStatus("User successfully loaded from database.");
@@ -23,7 +21,7 @@ export default function Dashboard() {
             // User not found in DB, let's register them!
             setSyncStatus("User not found in database. Provisioning new workspace...");
             
-            const registerRes = await axios.post("http://localhost:5000/api/v1/auth/register", {
+            const registerRes = await api.register({
               clerkUserId: user.id,
               email: user.primaryEmailAddress?.emailAddress,
               firstName: user.firstName,

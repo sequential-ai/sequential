@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { api } from '@/api/client'
+import { api, API_BASE_URL } from '@/api/client'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/PageHeader'
@@ -64,7 +64,7 @@ export default function MonitorDetail() {
 
     ;(async () => {
       try {
-        const resp = await fetch(`http://localhost:5000/api/v1/monitors/${id}/stream`, {
+        const resp = await fetch(`${API_BASE_URL}/monitors/${id}/stream`, {
           headers,
           signal: controller.signal,
         })

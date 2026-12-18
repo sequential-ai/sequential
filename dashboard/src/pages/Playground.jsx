@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import { Skeleton } from 'boneyard-js/react'
 import { useAuth } from '@/context/AuthContext'
-import { api } from '@/api/client'
+import { api, API_BASE_URL } from '@/api/client'
 import { Skeleton as UiSkeleton } from '@/components/ui/skeleton'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -614,7 +614,7 @@ export default function Playground() {
 
                 ;(async () => {
                     try {
-                        const resp = await fetch(`http://localhost:5000/api/v1/monitors/${monitor.id}/stream`, {
+                        const resp = await fetch(`${API_BASE_URL}/monitors/${monitor.id}/stream`, {
                             headers: streamHeaders,
                             signal: controller.signal,
                         })
