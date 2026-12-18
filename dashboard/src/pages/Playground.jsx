@@ -205,9 +205,9 @@ export default function Playground() {
     const [dateRange, setDateRange] = useState('Any time')
 
     // Monitor Specific States
-    const [alertThreshold, setAlertThreshold] = useState('p99 > 250ms')
+    const [alertThreshold, setAlertThreshold] = useState('Any content change')
     const [webhookUrl, setWebhookUrl] = useState('')
-    const [pollingInterval, setPollingInterval] = useState('10 seconds')
+    const [pollingInterval, setPollingInterval] = useState('10s')
     const [activeMonitorId, setActiveMonitorId] = useState(null)
     const monitorStreamAbortRef = useRef(null)
 
@@ -267,12 +267,14 @@ export default function Playground() {
 
     // History State
     const [historyList, setHistoryList] = useState([])
+    const [loadingHistory, setLoadingHistory] = useState(true)
     const [historySearch, setHistorySearch] = useState('')
     const [recentMonitors, setRecentMonitors] = useState([])
     const [loadingMonitors, setLoadingMonitors] = useState(false)
 
     // Fetch History on Mount
     const fetchHistory = async () => {
+        setLoadingHistory(true)
         try {
             const res = await api.getTasks()
             const list = Array.isArray(res.data)
@@ -281,14 +283,16 @@ export default function Playground() {
             setHistoryList(list)
         } catch (err) {
             console.error("Failed to fetch tasks history:", err)
+        } finally {
+            setLoadingHistory(false)
         }
     }
 
     const fetchRecentMonitors = async () => {
         setLoadingMonitors(true)
         try {
-            const res = await api.getMonitors()
-            setRecentMonitors((res.data?.data || []).slice(0, 10))
+            const res = await api.getMonitors({ includeDeleted: true })
+            setRecentMonitors((res.data?.data || []).slice(0, 20))
         } catch (err) {
             console.error("Failed to fetch recent monitors:", err)
         } finally {
@@ -306,8 +310,9 @@ export default function Playground() {
     // Sync prompt and mode when switching tabs
     useEffect(() => {
         setActiveView('playground')
-        const meta = API_CATEGORIES.find((c) => c.id === normalizedCategory) || API_CATEGORIES[0]
-        setPrompt(meta.defaultPrompt)
+        if (!id) {
+            setPrompt('')
+        }
         if (normalizedCategory === 'task') {
             setMode('FAST')
             setOutputFormat('markdown')
@@ -331,6 +336,9 @@ export default function Playground() {
     // Load task if ID is provided in URL
     useEffect(() => {
         if (!id) return;
+        // If we just created this task in handleRunTask and navigated here, keep live stream running
+        if (id === activeTaskId && isRunning) return;
+
         const loadTask = async () => {
             try {
                 if (normalizedCategory === 'task') {
@@ -344,9 +352,30 @@ export default function Playground() {
                         setCurrentResult(taskData);
                         setIsRunning(false);
                     } else {
+                        setCurrentResult(null);
                         setIsRunning(true);
                     }
-                    setPrompt(taskData.query || 'Loaded Task');
+                    if (taskData.query || taskData.input?.query) {
+                        setPrompt(taskData.query || taskData.input?.query);
+                    }
+                    const loadedMode = String(taskData.mode || taskData.run?.mode || '').toUpperCase();
+                    if (['FAST', 'STANDARD', 'DEEP'].includes(loadedMode)) {
+                        setMode(loadedMode);
+                    }
+                    const loadedFormat = String(taskData.responseFormat || taskData.output?.type || '').toLowerCase();
+                    if (loadedFormat === 'markdown' || loadedFormat === 'json') {
+                        setResponseFormat(loadedFormat);
+                    }
+                    if (typeof taskData.includeTrace === 'boolean') {
+                        setIncludeTrace(taskData.includeTrace);
+                    }
+                    if (taskData.taskSpec) {
+                        setSchemaTemplate(
+                            typeof taskData.taskSpec === 'string'
+                                ? taskData.taskSpec
+                                : JSON.stringify(taskData.taskSpec, null, 2)
+                        );
+                    }
                 }
             } catch (err) {
                 console.error("Failed to load task by ID:", err);
@@ -431,6 +460,7 @@ export default function Playground() {
 
                 setExecutionStep('Streaming live execution...')
                 setActiveTaskId(taskId)
+                navigate(`/dashboard/playground/task/${taskId}`)
 
             } catch (err) {
                 console.error("Error creating task:", err)
@@ -466,6 +496,12 @@ export default function Playground() {
                 const extraInstruction = trimmed.replace(targetUrl, '').replace(/^[\s\-:]+/, '').trim()
 
                 const intervalMap = {
+                    '10s': 10000,
+                    '30s': 30000,
+                    '1m': 60000,
+                    '5m': 300000,
+                    '1h': 3600000,
+                    '1d': 86400000,
                     '10 seconds': 10000,
                     '30 seconds': 30000,
                     '1 minute': 60000,
@@ -662,6 +698,17 @@ export default function Playground() {
         }
     }
 
+    // Reset to a fresh task in the playground
+    const handleNewTask = () => {
+        setActiveTaskId(null)
+        setCurrentResult(null)
+        setIsRunning(false)
+        setExecutionStep('')
+        resetStream()
+        setPrompt('')
+        navigate(`/dashboard/playground/${normalizedCategory}`)
+    }
+
     // Cancel a running task
     const handleCancelTask = async () => {
         if (!activeTaskId || isCanceling) return
@@ -751,6 +798,9 @@ export default function Playground() {
         isCodeModalOpen,
         recentMonitors,
         loadingMonitors,
+        recentTasks: historyList,
+        loadingHistory,
+        activeTaskId,
     }
 
     const playgroundSetters = {
@@ -778,6 +828,7 @@ export default function Playground() {
         handleKeyDown,
         handleRunTask,
         handleCancelTask,
+        handleNewTask,
         handleCopyCurrentOutput,
     }
 

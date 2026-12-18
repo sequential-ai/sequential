@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Skeleton as UiSkeleton } from '@/components/ui/skeleton'
 import { Check, Copy, Code2, RotateCw, Search, CheckCircle2, ExternalLink, Brain, ChevronDown, ChevronUp, ChevronRight, Globe, XCircle, RotateCcw, Activity, ArrowUpRight } from 'lucide-react'
 import CodeDialog from '@/components/CodeDialog'
 import TaskExecutionProgress, { SourceFavicon } from '@/components/tasks/TaskExecutionProgress'
@@ -173,6 +174,7 @@ export default function PlaygroundRightPane({
     const { theme } = useTheme()
     const [showInlinePipeline, setShowInlinePipeline] = useState(false)
     const [copiedMonitorId, setCopiedMonitorId] = useState(null)
+    const [monitorStatusFilter, setMonitorStatusFilter] = useState('ALL') // 'ALL' | 'ACTIVE' | 'CANCELLED'
 
     const {
         setOutputFormat,
@@ -629,82 +631,105 @@ export default function PlaygroundRightPane({
                         )}
                     </div>
                 ) : normalizedCategory === 'monitor' ? (
-                    /* Monitor Empty State: Recent Monitors List */
-                    <div className="space-y-4 py-2">
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                                <Activity className="h-4 w-4 text-primary" />
-                                <h3 className="text-sm font-semibold text-foreground">
-                                    Recent Monitors
-                                </h3>
-                                <span className="text-xs font-mono text-muted-foreground">
-                                    ({recentMonitors.length})
-                                </span>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => navigate('/dashboard/monitor/history')}
-                                className="text-xs font-mono text-muted-foreground hover:text-foreground flex items-center gap-1 cursor-pointer transition-colors"
-                            >
-                                View all history <ArrowUpRight className="h-3.5 w-3.5" />
-                            </button>
-                        </div>
+                    /* Monitor Empty State: Cardless, Iconless Recent Monitors List with Status Filters */
+                    (() => {
+                        const filteredMonitors = recentMonitors.filter((m) => {
+                            if (monitorStatusFilter === 'ACTIVE') return m.status === 'ACTIVE'
+                            if (monitorStatusFilter === 'CANCELLED') return m.status === 'DELETED' || m.status === 'PAUSED'
+                            return true
+                        })
+                        return (
+                            <div className="space-y-3 py-2">
+                                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border/70">
+                                    <div className="flex items-center gap-2">
+                                        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                            Recent Monitors
+                                        </h3>
+                                        {!loadingMonitors && (
+                                            <span className="text-[11px] font-mono text-muted-foreground">
+                                                ({filteredMonitors.length})
+                                            </span>
+                                        )}
+                                    </div>
 
-                        <div className="rounded-xl border border-border/80 bg-card overflow-hidden shadow-2xs">
-                            {loadingMonitors ? (
-                                <div className="p-8 text-center text-xs text-muted-foreground font-mono">
-                                    Loading recent monitors...
-                                </div>
-                            ) : recentMonitors.length === 0 ? (
-                                <div className="p-10 text-center space-y-2">
-                                    <p className="text-xs font-medium text-foreground">No monitors yet</p>
-                                    <p className="text-xs text-muted-foreground">
-                                        Enter any URL on the left and click <strong>Run Monitor</strong> to start tracking changes.
-                                    </p>
-                                </div>
-                            ) : (
-                                <div className="divide-y divide-border/70">
-                                    {recentMonitors.map((m) => (
-                                        <div
-                                            key={m.id}
-                                            onClick={() => navigate(`/dashboard/monitor/${m.id}`)}
-                                            className="px-4 py-3 flex items-center justify-between gap-4 hover:bg-muted/40 transition-colors cursor-pointer group"
+                                    <div className="flex items-center gap-3">
+                                        <div className="inline-flex rounded-md border border-border bg-muted/50 p-0.5">
+                                            {[
+                                                { id: 'ALL', label: 'All' },
+                                                { id: 'ACTIVE', label: 'Active' },
+                                                { id: 'CANCELLED', label: 'Cancelled' },
+                                            ].map((f) => (
+                                                <button
+                                                    key={f.id}
+                                                    type="button"
+                                                    onClick={() => setMonitorStatusFilter(f.id)}
+                                                    className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                                                        monitorStatusFilter === f.id
+                                                            ? 'bg-card text-foreground shadow-2xs font-semibold'
+                                                            : 'text-muted-foreground hover:text-foreground'
+                                                    }`}
+                                                >
+                                                    {f.label}
+                                                </button>
+                                            ))}
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => navigate('/dashboard/monitor/history')}
+                                            className="text-xs font-mono text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
                                         >
-                                            <div className="min-w-0 flex-1 space-y-0.5">
-                                                <div className="flex items-center gap-2">
-                                                    <span className="text-xs font-mono font-medium text-foreground truncate">
-                                                        {m.url}
-                                                    </span>
-                                                    <button
-                                                        type="button"
-                                                        onClick={(e) => {
-                                                            e.stopPropagation()
-                                                            navigator.clipboard.writeText(m.url)
-                                                            setCopiedMonitorId(m.id)
-                                                            setTimeout(() => setCopiedMonitorId(null), 1500)
-                                                        }}
-                                                        className="text-muted-foreground hover:text-foreground shrink-0 cursor-pointer"
-                                                        title="Copy URL"
-                                                    >
-                                                        {copiedMonitorId === m.id ? (
-                                                            <Check className="h-3 w-3 text-emerald-500" />
-                                                        ) : (
-                                                            <Copy className="h-3 w-3" />
-                                                        )}
-                                                    </button>
-                                                </div>
-                                                <div className="flex items-center gap-3 text-[11px] text-muted-foreground font-mono">
-                                                    <span>{m.mode === 'CONTINUOUS' ? 'Stream' : 'Snapshot'}</span>
-                                                    <span>·</span>
-                                                    <span>{m.intervalMs ? `${Math.round(m.intervalMs / 1000)}s` : '15s'}</span>
-                                                    <span>·</span>
-                                                    <span>{m._count?.events ?? 0} updates</span>
-                                                </div>
-                                            </div>
+                                            View all
+                                        </button>
+                                    </div>
+                                </div>
 
-                                            <div className="flex items-center gap-3 shrink-0">
+                                {loadingMonitors ? (
+                                    <div className="divide-y divide-border/60">
+                                        {[1, 2, 3, 4, 5].map((i) => (
+                                            <div key={i} className="py-3 flex items-center justify-between gap-4">
+                                                <div className="space-y-1.5 flex-1 min-w-0">
+                                                    <UiSkeleton className="h-3.5 w-3/4 rounded" />
+                                                    <UiSkeleton className="h-3 w-1/3 rounded" />
+                                                </div>
+                                                <UiSkeleton className="h-5 w-16 rounded-full shrink-0" />
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : filteredMonitors.length === 0 ? (
+                                    <div className="py-10 text-center space-y-1.5">
+                                        <p className="text-xs font-medium text-foreground">
+                                            {recentMonitors.length === 0 ? 'No monitors yet' : 'No monitors match this filter'}
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">
+                                            {recentMonitors.length === 0
+                                                ? <>Enter any URL on the left and click <strong>Run Monitor</strong> to start tracking changes.</>
+                                                : 'Try switching the status filter above.'}
+                                        </p>
+                                    </div>
+                                ) : (
+                                    <div className="divide-y divide-border/60">
+                                        {filteredMonitors.map((m) => (
+                                            <div
+                                                key={m.id}
+                                                onClick={() => navigate(`/dashboard/monitor/${m.id}`)}
+                                                className="py-3 px-1.5 flex items-center justify-between gap-4 hover:bg-muted/40 rounded transition-colors cursor-pointer"
+                                            >
+                                                <div className="min-w-0 flex-1 space-y-0.5">
+                                                    <div className="text-xs font-mono font-medium text-foreground truncate">
+                                                        {m.url}
+                                                    </div>
+                                                    <div className="flex items-center gap-2 text-[11px] text-muted-foreground font-mono">
+                                                        <span>{m.mode === 'CONTINUOUS' ? 'Stream' : 'Snapshot'}</span>
+                                                        <span>·</span>
+                                                        <span>{m.intervalMs ? `${Math.round(m.intervalMs / 1000)}s` : '15s'}</span>
+                                                        <span>·</span>
+                                                        <span>{m._count?.events ?? 0} updates</span>
+                                                    </div>
+                                                </div>
+
                                                 <span
-                                                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
+                                                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium shrink-0 ${
                                                         m.status === 'ACTIVE'
                                                             ? 'bg-blue-500/10 text-blue-500 border border-blue-500/20'
                                                             : m.status === 'ERROR'
@@ -723,14 +748,13 @@ export default function PlaygroundRightPane({
                                                     />
                                                     {m.status === 'ACTIVE' ? 'Active' : m.status === 'DELETED' ? 'Cancelled' : m.status}
                                                 </span>
-                                                <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
                                             </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )
+                    })()
                 ) : (
                     /* Empty State */
                     <div className="h-full flex flex-col items-center justify-center text-center space-y-3 py-16">

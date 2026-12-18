@@ -211,8 +211,12 @@ const getTaskStatus = async (req, res) => {
 
     const responsePayload = {
       id: task.id,
+      query: task.query,
       status: task.status,
       mode: task.mode,
+      responseFormat,
+      includeTrace,
+      taskSpec: taskInput.taskSpec || null,
       output: isCompleted
         ? {
             type: responseFormat,

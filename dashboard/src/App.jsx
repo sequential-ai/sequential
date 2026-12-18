@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate, useParams } from 'react-router-dom'
 import { SignedIn, SignedOut } from '@clerk/clerk-react'
 import Login from './pages/Login'
+import Landing from './pages/Landing'
 import Signup from './pages/Signup'
 import Onboard from './pages/Onboard'
 import DashboardLayout from './layouts/DashboardLayout'
@@ -86,9 +87,9 @@ function App() {
         <Route path="audit-logs" element={<AuditLogs />} />
       </Route>
 
-      {/* Default Fallback Route */}
-      <Route path="/" element={<Navigate to="/dashboard" replace />} />
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      {/* Public Landing & Fallback Routes */}
+      <Route path="/" element={<Landing />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }
